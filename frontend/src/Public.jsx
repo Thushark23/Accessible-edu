@@ -470,6 +470,8 @@ export function Profile({ wizard = false }) {
       "Low vision",
       "Blind",
     ],
+    "Education level": ["High School", "Diploma", "Undergraduate", "Graduate", "Other"],
+    "Degree or course": ["Computer Science", "Mathematics", "Physics", "Engineering", "Other"],
   };
   return (
     <div className="split">
@@ -484,20 +486,27 @@ export function Profile({ wizard = false }) {
           <label key={k}>
             {k === "name" ? "Name" : k}
             {options[k] ? (
-              <select
-                value={p[k] || ""}
-                onChange={(e) => set({ ...p, [k]: e.target.value })}
-              >
-                <option value="">Choose or skip</option>
-                {options[k].map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
+              <>
+                <select
+                  value={p[k] || ""}
+                  onChange={(e) => set({ ...p, [k]: e.target.value })}
+                >
+                  <option value="">Choose or skip</option>
+                  {options[k].map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+                {p[k] === "Other" && (
+                  <input
+                    className="other-input"
+                    value={p[k + "_custom"] || ""}
+                    onChange={(e) => set({ ...p, [k + "_custom"]: e.target.value })} />
+                )}
+              </>
             ) : (
               <input
                 value={p[k] || ""}
-                onChange={(e) => set({ ...p, [k]: e.target.value })}
-              />
+                onChange={(e) => set({ ...p, [k]: e.target.value })} />
             )}
           </label>
         ))}
