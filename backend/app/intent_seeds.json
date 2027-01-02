@@ -1,0 +1,242 @@
+{
+  "en": {
+    "hello": [
+      "hello there",
+      "hi tutor",
+      "good evening",
+      "good afternoon",
+      "hey assistant",
+      "hi there",
+      "help me out",
+      "how are you"
+    ],
+    "plan": [
+      "prepare my study timetable",
+      "plan today's revision",
+      "create a revision schedule",
+      "organize my study time",
+      "make an exam plan",
+      "plan a quick study session",
+      "divide my time for finals",
+      "build my weekly study routine"
+    ],
+    "focus": [
+      "which topics need more work",
+      "what are my weak areas",
+      "find difficult concepts",
+      "suggest my next topic",
+      "what do I need to practise",
+      "which lessons should I review",
+      "where am I making mistakes",
+      "what chapter comes next"
+    ],
+    "progress": [
+      "report my scores",
+      "how much have I improved",
+      "show quiz performance",
+      "check my marks",
+      "track my progress",
+      "show my exam results",
+      "compare my grades",
+      "am I getting better"
+    ],
+    "recent": [
+      "show last studied chapter",
+      "continue my last session",
+      "where did I stop",
+      "open the previous lesson",
+      "my last topic",
+      "show reading history",
+      "resume where I stopped",
+      "which subject was I reading"
+    ],
+    "profile": [
+      "show my personal details",
+      "my saved learning preferences",
+      "what is my degree",
+      "show my account details",
+      "what are my goals",
+      "my name and course",
+      "my education level",
+      "what is my preferred language"
+    ],
+    "current": [
+      "summarise this chapter",
+      "break this down",
+      "explain the current page",
+      "teach me this lesson",
+      "explain this section",
+      "what is this about",
+      "simplify this paragraph",
+      "give the gist of this lesson"
+    ],
+    "more": [
+      "give another example",
+      "expand on it",
+      "say more about that",
+      "keep going",
+      "elaborate further",
+      "one more example",
+      "explain further",
+      "continue that answer"
+    ],
+    "notes": [
+      "what is a network",
+      "explain packet switching",
+      "how does a router work",
+      "define osmosis",
+      "why is the sky blue",
+      "what does DNS mean",
+      "difference between TCP and UDP",
+      "explain gravity with an example"
+    ]
+  },
+  "kn": {
+    "hello": [
+      "ನಮಸ್ಕಾರ",
+      "ಹಾಯ್",
+      "ಹಲೋ",
+      "ಶುಭೋದಯ",
+      "ಹೇಗಿದ್ದೀರಿ",
+      "ನಮಸ್ತೆ"
+    ],
+    "plan": [
+      "ಓದುವ ವೇಳಾಪಟ್ಟಿ ಮಾಡಿ",
+      "ಪರೀಕ್ಷೆಗೆ ಯೋಜನೆ ಬೇಕು",
+      "ಅಧ್ಯಯನ ಯೋಜನೆ ರಚಿಸಿ",
+      "ಸಮಯವನ್ನು ಹಂಚಿ",
+      "ದಿನದ ಓದಿನ ಪಟ್ಟಿ",
+      "ಓದಲು ಸಮಯ ನಿಗದಿ ಮಾಡಿ"
+    ],
+    "focus": [
+      "ಯಾವ ವಿಷಯ ಕಷ್ಟ",
+      "ದುರ್ಬಲ ವಿಷಯಗಳು",
+      "ಮುಂದೆ ಏನು ಓದಬೇಕು",
+      "ಯಾವ ಪಾಠ ಪುನರಾವರ್ತಿಸಬೇಕು",
+      "ಏನು ಅಭ್ಯಾಸ ಮಾಡಬೇಕು",
+      "ತಪ್ಪುಗಳು ಯಾವುವು"
+    ],
+    "progress": [
+      "ಅಂಕಗಳನ್ನು ತೋರಿಸು",
+      "ಪ್ರಗತಿ ಎಷ್ಟು",
+      "ಫಲಿತಾಂಶ ತಿಳಿಸು",
+      "ಪರೀಕ್ಷೆಯಲ್ಲಿ ಎಷ್ಟು ಅಂಕ",
+      "ಪ್ರಗತಿ ಹೇಗಿದೆ",
+      "ಅಂಕಗಳ ವಿವರ"
+    ],
+    "recent": [
+      "ಕೊನೆಯ ಓದಿದ ವಿಷಯ",
+      "ಎಲ್ಲಿ ನಿಲ್ಲಿಸಿದೆ",
+      "ಹಿಂದಿನ ಪಾಠ ತೋರಿಸು",
+      "ಕೊನೆಯ ಅಧ್ಯಾಯ ಯಾವುದು",
+      "ಓದಿದ ಇತಿಹಾಸ",
+      "ಎಲ್ಲಿ ಬಿಟ್ಟೆ"
+    ],
+    "profile": [
+      "ನನ್ನ ವಿವರ ತೋರಿಸು",
+      "ನನ್ನ ಗುರಿ ಏನು",
+      "ನನ್ನ ಪ್ರೊಫೈಲ್",
+      "ನನ್ನ ತರಗತಿ ಯಾವುದು",
+      "ನನ್ನ ಕೋರ್ಸ್",
+      "ನನ್ನ ಹೆಸರೇನು"
+    ],
+    "current": [
+      "ಈ ಪಾಠ ವಿವರಿಸು",
+      "ಈ ಪುಟದ ಸಾರಾಂಶ",
+      "ಇದನ್ನು ಅರ್ಥ ಮಾಡಿಸು",
+      "ಈ ವಿಷಯ ತಿಳಿಸು",
+      "ಈ ಅಧ್ಯಾಯ ವಿವರಿಸಿ",
+      "ಈ ಪಾಠ ಸರಳವಾಗಿ ಹೇಳಿ"
+    ],
+    "more": [
+      "ಇನ್ನೂ ಹೇಳಿ",
+      "ಇನ್ನೊಂದು ಉದಾಹರಣೆ ಕೊಡು",
+      "ಹೆಚ್ಚಿನ ವಿವರ ಬೇಕು",
+      "ಇನ್ನಷ್ಟು ಹೇಳು",
+      "ಮತ್ತೊಂದು ಉದಾಹರಣೆ ತೋರಿಸಿ",
+      "ಮುಂದುವರಿಸಿ"
+    ],
+    "notes": [
+      "ಬೆಳಕು ಎಂದರೇನು",
+      "ನೀರು ಹೇಗೆ ಆವಿಯಾಗುತ್ತದೆ",
+      "ವಿದ್ಯುತ್ ಅರ್ಥವೇನು",
+      "ಜಾಲ ಎಂದರೆ ಏನು",
+      "DNS ವಿವರಿಸಿ",
+      "ಗಣಿತದ ಸೂತ್ರಗಳು"
+    ]
+  },
+  "kanglish": {
+    "hello": [
+      "namaskara",
+      "namaste guru",
+      "hegidira",
+      "hi sir",
+      "hello guru",
+      "hey tutor"
+    ],
+    "plan": [
+      "study plan maadi",
+      "odoke timetable beku",
+      "revision schedule maadu",
+      "exam ge plan kodi",
+      "time divide maadi",
+      "odoke plan heli"
+    ],
+    "focus": [
+      "munde enu odli",
+      "weak topics yavudu",
+      "yavudu revise madbeku",
+      "kashta iro topics heli",
+      "next en odabeku",
+      "yava lesson practice madli"
+    ],
+    "progress": [
+      "nanna marks eshtu",
+      "quiz score heli",
+      "result torisi",
+      "progress nodbeku",
+      "eshtu correct agide",
+      "marks hegide"
+    ],
+    "recent": [
+      "elli nillisidde",
+      "last topic yavudu",
+      "ninne en odidde",
+      "reading history torisi",
+      "elli bitte",
+      "last chapter heli"
+    ],
+    "profile": [
+      "nanna profile torisu",
+      "nanna degree yavudu",
+      "nanna hesaru enu",
+      "nanna goal heli",
+      "course details kodi",
+      "nanna details torisi"
+    ],
+    "current": [
+      "ee topic explain maadi",
+      "ee page summary kodi",
+      "idu artha agilla",
+      "ee chapter heli",
+      "idanna simple agi heli",
+      "ee lesson explain madi"
+    ],
+    "more": [
+      "innondu example kodi",
+      "innu heli",
+      "matte explain maadi",
+      "bere udaharane kodi",
+      "swalpa jaasti heli",
+      "more details kodi"
+    ],
+    "notes": [
+      "DNS andre enu",
+      "gravity explain madi",
+      "network hege kelasa madutte",
+      "IP address andre yenu",
+      "photosynthesis andre enu",
+      "TCP bagge heli"
+    ]
+  }
+}

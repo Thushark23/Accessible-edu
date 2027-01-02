@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, or_
 
 from . import agents
+from .evidence import definition, definition_term, general_definition
 from .db import Chunk, Doc, Event, Exam, Gap, Master, Message, Profile, Result, Review, Topic
 from .ml import intervention
 
@@ -58,6 +59,10 @@ def intent_model():
 
 
 def classify(message):
+    if re.match(r"^(?:what (?:is|are)|define)\b", message.strip(), re.I) and not re.search(
+        r"\b(my|our|this|current|next|progress|score|goal|name)\b", message, re.I
+    ):
+        return "notes"
     vectorizer, model = intent_model()
     row = vectorizer.transform([re.sub(r"[^\w\s]", "", message)])
     # Reject unfamiliar requests instead of always returning the nearest intent.
@@ -141,21 +146,27 @@ def student_context(s, user, topic_id):
     )
 
 
-def passages(s, user_id, question, current_id=None):
+def passages(s, user_id, question, current_id=None, document=None):
     """Rank a bounded set of this student's note excerpts using TF-IDF cosine similarity."""
-    from sklearn.feature_extraction.text import TfidfVectorizer, ENGLISH_STOP_WORDS
-
     rows = (
         s.query(Doc.title, Chunk.page, Chunk.body)
         .select_from(Doc)
         .join(Chunk, Chunk.doc == Doc.id)
         .filter(Doc.user == user_id, Doc.stage == "Ready")
     )
+    if document:
+        rows = rows.filter(Doc.id == document)
+    if not current_id and definition_term(question):
+        evidence = definition(question, rows.order_by(Doc.opened.desc(), Chunk.id).limit(1500))
+        if evidence:
+            return [dict(evidence, definition=True)]
     if current_id:
         rows = rows.join(Topic, and_(Topic.doc == Doc.id, Topic.page == Chunk.page)).filter(
             Topic.id == current_id
         )
     else:
+        from sklearn.feature_extraction.text import TfidfVectorizer, ENGLISH_STOP_WORDS
+
         ignore = ENGLISH_STOP_WORDS.union({"explain", "tell", "notes", "define", "please"})
         words = [w for w in re.findall(r"[^\W_]{2,}", question.lower()) if w not in ignore]
         if not words:
@@ -221,7 +232,7 @@ def local_reply(intent, ctx, notes):
         return why + " " + style
     if notes:
         note = notes[0]
-        return f'From {note["material"]}, page {note["page"]}\n\n{note["text"]}\n\n{style}'
+        return f'{note["text"]}\n\nSource: {note["material"]}, page {note["page"]}'
     return ("I couldn’t find a matching passage. Try a term from your notes, upload study material, "
             "or ask for a study plan or progress summary.")
 
@@ -235,9 +246,11 @@ def respond(s, user, request, history):
     notes = []
     if intent in ("current", "notes", "more"):
         current = request.topic if intent == "current" else None
-        notes = passages(s, user.id, query, current)
+        document = s.get(Topic, request.topic).doc if request.topic else None
+        notes = passages(s, user.id, query, current, document)
         if intent == "more" and len(notes) > 1:
             notes = notes[1:]
+    unavailable = "Gemini is not configured on this server."
     if request.gemini and agents.key():
         previous = [
             dict(message=h["message"], reply=h["reply"][:1200])
@@ -248,9 +261,25 @@ def respond(s, user, request, history):
                 **ctx, mode=request.mode, notes=notes, history=previous, message=request.message,
             ))
             if result["text"].strip():
-                return dict(message=request.message, reply=result["text"].strip()[:6000], engine="Gemini")
+                return dict(message=request.message, reply=result["text"].strip()[:6000],
+                            engine="Gemini", model=result.get("model"))
+            unavailable = "Gemini returned an empty answer."
         except HTTPException as exc:
             if exc.status_code not in (502, 503):
                 raise
-    return dict(message=request.message, reply=local_reply(intent, ctx, notes),
+            unavailable = exc.detail
+    if intent == "notes" and definition_term(query) and not (notes and notes[0].get("definition")):
+        reference = general_definition(query)
+        if reference:
+            reply = reference + "\n\nGeneral explanation from the offline glossary."
+        elif re.match(r"^(?:what (?:is|are)|define)\b", query, re.I):
+            reply = "I couldn't find a clear definition in your notes."
+        else:
+            reply = local_reply(intent, ctx, notes)
+    else:
+        reply = local_reply(intent, ctx, notes)
+    turn = dict(message=request.message, reply=reply,
                 query=query, engine="Local ML", fallback=request.gemini)
+    if request.gemini:
+        turn["reason"] = unavailable
+    return turn

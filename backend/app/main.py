@@ -8,15 +8,18 @@ from fastapi import (
     HTTPException,
 )
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 import secrets, hashlib, shutil, networkx as nx
 from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 from .db import *
-from .ingest import process, preview, Path, read_image, index_document
+from .ingest import process, preview, page_image, read_image, index_document
 from .agents import ask, key, sources, embedding_model
 from .practice import quiz, grade, videos, timestamp
 from .ml import intervention
 from .study_chat import respond
+from .speech import SpeechRequest, render
+from .evidence import definition, general_definition
 from typing import Literal
 
 app = FastAPI()
@@ -38,6 +41,11 @@ class Identity(BaseModel):
     password: str = Field(min_length=8, max_length=256)
     name: str = Field(default="", max_length=90)
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
 
 def digest(token):
     return hashlib.sha256((token + os.getenv("SECRET_KEY", "")).encode()).hexdigest()
@@ -56,7 +64,7 @@ def user(request: Request, s=Depends(db)):
 
 @app.post("/api/auth/{mode}")
 def auth(mode: str, b: Identity, response: Response, s=Depends(db)):
-    email = b.email.lower()
+    email = b.email
     u = s.query(User).filter_by(email=email).first()
     if mode == "signup":
         if u or not b.name.strip():
@@ -65,12 +73,15 @@ def auth(mode: str, b: Identity, response: Response, s=Depends(db)):
         add(s, Profile, user=u.id)
         add(s, Access, user=u.id)
     else:
+        if u is None:
+            raise HTTPException(401, "Check email and password.")
         try:
             ph.verify(u.password, b.password)
-        except Exception:
+        except VerifyMismatchError:
             raise HTTPException(401, "Check email and password.")
     token = secrets.token_urlsafe(40)
     add(s, Login, user=u.id, token=digest(token))
+    s.commit()
     response.set_cookie(
         "session",
         token,
@@ -162,7 +173,7 @@ def upload(
         or not raw
     ):
         raise HTTPException(422, "Choose a PDF, PPTX, PNG or JPEG under 25 MB.")
-    path = Path("uploads") / secrets.token_hex(16) / ("source" + ext)
+    path = UPLOAD_ROOT / secrets.token_hex(16) / ("source" + ext)
     path.parent.mkdir(parents=True)
     path.write_bytes(raw)
     d = add(
@@ -188,8 +199,12 @@ def owned(id: int, u=Depends(user), s=Depends(db)):
 
 @app.get("/api/doc/{id}/file/{n}")
 def file(n: int, d=Depends(owned)):
-    f = preview(d, n) if n else Path(d.path)
+    f = preview(d, n) if n else ROOT / d.path
     if not f.exists():
+        if n and d.stage == "Ready":
+            raw = page_image(d, n)
+            if raw:
+                return Response(raw, media_type="image/png")
         raise HTTPException(404, "No preview.")
     return FileResponse(
         f,
@@ -248,7 +263,7 @@ def detail(d=Depends(owned), s=Depends(db)):
                 dump(x) for x in s.query(c).filter_by(doc=d.id).order_by(c.id)
             ]
         out["pages"] = [
-            dict(num=p.num, body=p.body, visual=preview(d, p.num).exists())
+            dict(num=p.num, body=p.body, visual=out["pdf"] or preview(d, p.num).exists())
             for p in s.query(Page).filter_by(doc=d.id).order_by(Page.num)
         ]
         for t in out["concepts"]:
@@ -268,7 +283,7 @@ def act(action: str, b: dict, d=Depends(owned), s=Depends(db)):
             raise HTTPException(409, "Wait for processing.")
         s.delete(d)
         s.commit()
-        shutil.rmtree(Path(d.path).parent)
+        shutil.rmtree((ROOT / d.path).parent)
         return
     if action == "reindex":
         if d.stage != "Ready":
@@ -290,8 +305,10 @@ def act(action: str, b: dict, d=Depends(owned), s=Depends(db)):
     )
     if not t:
         raise HTTPException(409, "Wait for analysis.")
-    d.current = t.id
-    d.opened = time.time()
+    # Avoid holding SQLite's writer lock during a remote tutor request.
+    if action not in ("teach", "gap", "revision"):
+        d.current = t.id
+        d.opened = time.time()
 
     def save(c, x, **kw):
         return add(s, c, doc=d.id, topic=t.id, info=x, **kw)
@@ -451,17 +468,38 @@ def act(action: str, b: dict, d=Depends(owned), s=Depends(db)):
             for r in rows(Term).filter_by(page=t.page)
             if r.word.lower() in lock_text.lower()
         ][:4]
-        image = (
-            preview(d, t.page).read_bytes()
-            if b.get("visual") and preview(d, t.page).exists()
-            else None
-        )
-        x = ask(action, payload, image, locks)
+        image = page_image(d, t.page) if b.get("visual") else None
+        try:
+            x = ask(action, payload, image, locks)
+        except HTTPException as exc:
+            if (action != "teach" or exc.status_code not in (502, 503)
+                    or image or payload["mode"] == "Kannada"):
+                raise
+            match = definition(question, ((d.title, n, text) for n, text in context.items()))
+            explanation = match["text"] if match else general_definition(question)
+            if not explanation:
+                raise
+            x = dict(
+                explanation=explanation, pages=[match["page"]] if match else [],
+                follow_up="", note_evidence="", local=True, reason=exc.detail,
+            )
+        d.current = t.id
+        d.opened = time.time()
         c = rows(Chat).filter_by(topic=t.id).first() or save(Chat, {})
         return dump(
             save(Message, dict(**x, question=question, mode=payload["mode"]), chat=c.id)
         )
     raise HTTPException(404, "Unknown action.")
+
+
+@app.post("/api/speech")
+def speech(request: SpeechRequest):
+    # Also used for the public demo. Only synthesize the supplied short text.
+    try:
+        audio, engine = render(request)
+        return Response(audio, media_type="audio/wav", headers={"X-Speech-Engine": engine})
+    except (ImportError, OSError, RuntimeError):
+        raise HTTPException(503, "Local speech unavailable. Restart with start.cmd.") from None
 
 
 @app.post("/api/read")

@@ -1,12 +1,13 @@
-import React, { useContext, createContext } from "react";
-import { Mic, Volume2 } from "lucide-react";
+import React, { useContext, createContext, useEffect, useRef, useState } from "react";
+import { Mic, Square, Volume2 } from "lucide-react";
+import { speak } from "./speech";
 export const Context = createContext(),
   useApp = () => useContext(Context);
-export async function api(path, body) {
+export async function api(path, body, signal) {
   let r = await fetch(
     "/api/" + path,
     body === undefined
-      ? {}
+      ? { signal }
       : {
           method: "POST",
           headers: {
@@ -28,21 +29,20 @@ export async function api(path, body) {
   return data;
 }
 export const modes = ["Simple English", "Academic English", "Kannada"];
-export function speak(t, notify) {
-  if (!window.speechSynthesis)
-    return notify ? notify("Speech unavailable here.") : undefined;
-  speechSynthesis.cancel();
-  let a = new SpeechSynthesisUtterance(t);
-  a.lang = /[ಅ-೯]/.test(t) ? "kn-IN" : "en-IN";
-  a.rate = Number(document.body.dataset.speed || 1);
-  speechSynthesis.speak(a);
-}
-export function Read({ text }) {
-  let app = useApp();
+export function Read({ text, language }) {
+  const app = useApp();
+  const [playing, setPlaying] = useState(false);
+  const cancel = useRef();
+  useEffect(() => () => cancel.current?.(), [text, language]);
+  function toggle() {
+    if (playing) return cancel.current?.();
+    setPlaying(true);
+    cancel.current = speak(text, app?.notify, () => setPlaying(false), language);
+  }
   return (
-    <button onClick={() => speak(text, app?.notify)}>
-      <Volume2 />
-      Read aloud
+    <button type="button" onClick={toggle}>
+      {playing ? <Square /> : <Volume2 />}
+      {playing ? "Stop reading" : "Read aloud"}
     </button>
   );
 }

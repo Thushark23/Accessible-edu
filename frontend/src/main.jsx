@@ -10,7 +10,8 @@ import {
 import { Accessibility, Menu, X } from "lucide-react";
 import { Sidebar, BottomBar, ToolFinder, links } from "./Navigation";
 import { motion, MotionConfig } from "framer-motion";
-import { Context, api, MicButton, speak, MaterialSelect } from "./common";
+import { Context, api, MicButton, MaterialSelect } from "./common";
+import { speak, pauseReading, resumeReading, stopReading } from "./speech";
 import { WorkspaceLogo, Landing, PublicNav, Auth, Profile, Controls } from "./Public";
 import { Home, Upload, Overview } from "./Library";
 import { Study, Glossary, Visual, Videos } from "./Study";
@@ -100,9 +101,11 @@ function App() {
     document.body.style.lineHeight = prefs.space || 1.65;
     document.body.className = prefs.high ? "high" : "";
     document.body.dataset.speed = prefs.speed || 1;
+    document.body.dataset.deviceVoice = String(!!prefs.deviceVoice);
     localStorage.prefs = JSON.stringify(prefs);
   }, [prefs]);
   useEffect(() => {
+    stopReading();
     window.scrollTo(0, 0);
     if (page !== "study" && page !== "tutor") setTutorMessage(null);
     if (narrow.matches) O(false);
@@ -112,8 +115,32 @@ function App() {
   }, [loc]);
   useEffect(() => {
     if (d && !d.concepts && !d.stage.startsWith("Error")) {
-      let id = setTimeout(() => refresh(d.id).catch((e) => E(e.message)), 1200);
-      return () => clearTimeout(id);
+      const controller = new AbortController();
+      let retries = 0;
+      let id = setTimeout(poll, 1000);
+      async function poll() {
+        try {
+          const next = await api("doc/" + d.id, undefined, controller.signal);
+          if (controller.signal.aborted) return;
+          D(next);
+          if (next.stage !== d.stage) {
+            U((u) => u && ({
+              ...u,
+              docs: u.docs.map((doc) =>
+                doc.id === next.id ? { ...doc, stage: next.stage } : doc,
+              ),
+            }));
+          }
+        } catch (e) {
+          if (controller.signal.aborted) return;
+          if (++retries <= 3) id = setTimeout(poll, 1000 * retries);
+          else E(e.message);
+        }
+      }
+      return () => {
+        clearTimeout(id);
+        controller.abort();
+      };
     }
   }, [d]);
   let act = async (action, b = {}, reload = true) => {
@@ -122,7 +149,11 @@ function App() {
       mode,
       ...b,
     });
-    if (reload) await load(d.id);
+    if (reload && action === "teach") {
+      D((doc) => doc?.id === d.id
+        ? { ...doc, current: x.topic, messages: [...doc.messages, x] }
+        : doc);
+    } else if (reload) await load(d.id);
     if (["teach", "gap", "revision"].includes(action)) setTutorMessage(x.id);
     return x;
   };
@@ -140,6 +171,7 @@ function App() {
     paragraph.current = 0;
   }, [t?.id]);
   function voice(text) {
+    const read = (value) => speak(value, E);
     let cmd = text.toLowerCase().replace(/[.?!]/g, "").trim(),
       target = links.find(
         ([k, n]) => cmd === "open " + n.toLowerCase() || cmd === "open " + k,
@@ -147,26 +179,32 @@ function App() {
     if (target) return go(target[0]);
     if (cmd === "open study workspace") return go("study");
     if (cmd === "upload document") return go("upload");
-    if (cmd === "pause reading") return speechSynthesis.pause();
-    if (cmd === "resume reading") return speechSynthesis.resume();
-    if (!t) return speak(document.querySelector("main").innerText);
+    if (cmd === "pause reading") return pauseReading();
+    if (cmd === "resume reading") return resumeReading();
+    if (cmd === "stop reading") return stopReading();
+    if (!t) return read(document.querySelector("main").innerText);
     let body = d.pages.find((p) => p.num === t.page).body;
-    if (cmd === "read this chapter") return speak(body);
+    if (cmd === "read this chapter") return read(body);
     if (cmd === "read next paragraph") {
       let parts = body.split(/\n+/);
-      return speak(parts[paragraph.current++ % parts.length]);
+      return read(parts[paragraph.current++ % parts.length]);
     }
     if (cmd === "read my score")
-      return speak(
+      return read(
         d.results.length
           ? "Latest score " + d.results.at(-1).info.score + " percent"
           : "No score yet",
       );
-    if (cmd === "repeat explanation")
-      return speak(
-        d.messages.filter((x) => x.topic === t.id).at(-1)?.info.explanation ||
-          "No explanation yet",
-      );
+    if (cmd === "repeat explanation" || cmd === "read aloud") {
+      const visibleAnswer = document.querySelector("main .message .prose");
+      if (visibleAnswer?.getClientRects().length)
+        return speak(visibleAnswer.innerText, E, undefined, visibleAnswer.lang);
+      if (cmd === "repeat explanation") {
+        const answer = d.messages.filter((x) => x.topic === t.id).at(-1)?.info;
+        return speak(answer?.explanation || "No explanation yet", E, undefined,
+          answer?.mode === "Kannada" ? "kn" : "en");
+      }
+    }
     if (cmd === "explain diagram" || cmd === "explain this concept") {
       go("tutor");
       return run(() =>
@@ -188,10 +226,10 @@ function App() {
         "explain diagram": "analyse diagram",
       }[cmd] || cmd;
     let btn = [...document.querySelectorAll("main button")].find((b) =>
-      b.innerText.toLowerCase().startsWith(name.toLowerCase()),
+      b.getClientRects().length && b.innerText.toLowerCase().startsWith(name.toLowerCase()),
     );
     if (btn) btn.click();
-    else speak(document.querySelector("main").innerText);
+    else read(document.querySelector("main").innerText);
   }
   let access = () => modal.current.showModal(),
     ctx = {
@@ -391,7 +429,7 @@ function App() {
         </button>
         <h2>Accessibility</h2>
         <Controls />
-        <button onClick={() => speechSynthesis.cancel()}>Stop reading</button>
+        <button onClick={stopReading}>Stop all reading</button>
       </dialog>
       {clearModal && d && (
         <div className="modal-backdrop" onClick={() => setClearModal(false)}>

@@ -1,11 +1,19 @@
 import os, time
+from pathlib import Path
+from sqlalchemy.engine import make_url
 from dotenv import load_dotenv
 from sqlalchemy import *
 from sqlalchemy.orm import declarative_base, sessionmaker
 from pgvector.sqlalchemy import Vector
 
-load_dotenv()
-engine = create_engine(os.getenv("DATABASE_URL") or "sqlite:///./education.db")
+ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
+url = make_url(os.getenv("DATABASE_URL") or "sqlite:///./education.db")
+if url.get_backend_name() == "sqlite" and url.database not in (None, "", ":memory:"):
+    url = url.set(database=str((ROOT / url.database).resolve()))
+engine = create_engine(url)
+UPLOAD_ROOT = (Path(url.database).parent if engine.dialect.name == "sqlite"
+               and url.database and url.database != ":memory:" else ROOT) / "uploads"
 if engine.dialect.name == "sqlite":
 
     @event.listens_for(engine, "connect")

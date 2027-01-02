@@ -3,6 +3,8 @@ uvicorn
 sqlalchemy
 alembic
 python-dotenv
+espeakng-loader==0.2.4
+piper-tts==1.9.3
 python-multipart
 google-genai>=2.34,<3
 pymupdf

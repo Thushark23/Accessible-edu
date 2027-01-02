@@ -7,7 +7,7 @@ from .db import *
 from .agents import ask, key, embed, embedding_model
 
 log = logging.getLogger(__name__)
-OUTLINE_BATCH_SIZE = 5
+OUTLINE_BATCH_SIZE = 8
 MIN_IMAGE_AREA = 25000
 MIN_DRAWINGS = 25
 
@@ -51,11 +51,28 @@ def ocr(raw):
 
 
 def preview(d, n):
-    return Path(d.path).parent / f"{n}.png"
+    return (ROOT / d.path).parent / f"{n}.png"
+
+
+def render_page(page):
+    scale = 1400 / max(page.rect.width, page.rect.height)
+    return page.get_pixmap(matrix=fitz.Matrix(scale, scale)).tobytes("png")
+
+
+def page_image(d, n):
+    """Render uncached text pages only when the reader requests an image."""
+    cached = preview(d, n)
+    if cached.is_file():
+        return cached.read_bytes()
+    path = ROOT / d.path
+    if path.suffix == ".pdf" and path.is_file() and n > 0:
+        with fitz.open(path) as pdf:
+            if not pdf.needs_pass and n <= len(pdf):
+                return render_page(pdf[n - 1])
 
 
 def extract(d, skip_pages=()):
-    path = Path(d.path)
+    path = ROOT / d.path
     if path.suffix == ".pptx":
         from pptx import Presentation
 
@@ -110,12 +127,14 @@ def extract(d, skip_pages=()):
                     if (bx1 - bx0) * (by1 - by0) >= MIN_IMAGE_AREA:
                         unique_large_img = True
                         break
-                has_vector_diagram = len(p.get_drawings()) >= MIN_DRAWINGS
+                drawings = p.get_cdrawings()
+                has_vector_diagram = len(drawings) >= MIN_DRAWINGS
                 visual = unique_large_img or has_vector_diagram
-                scale = 1400 / max(p.rect.width, p.rect.height)
-                raw = p.get_pixmap(matrix=fitz.Matrix(scale, scale)).tobytes("png")
-                preview(d, n).write_bytes(raw)
-                if not body.strip() and (page_images or p.get_drawings()):
+                scan = not body.strip() and (page_images or drawings)
+                if n == 1 or visual or scan:
+                    raw = render_page(p)
+                    preview(d, n).write_bytes(raw)
+                if scan:
                     body = ocr(raw)
                 yield n, body, blocks, visual
     else:
@@ -142,15 +161,15 @@ def process(id):
             for n, body, layout, v in extract(d, skip_pages=existing_pages):
                 if n > 300 or len(body) > 150000:
                     raise ValueError()
-                add(s, Page, doc=id, num=n, body=body, layout=layout, visual=v)
+                s.add(Page(doc=id, num=n, body=body, layout=layout, visual=v))
                 chunk = ""
                 for part in re.split(r"(?<=[.!?])\s+|\n+", body):
                     chunk += " " + part
                     while len(chunk) >= 1100:
-                        add(s, Chunk, doc=id, page=n, body=chunk[:1700])
+                        s.add(Chunk(doc=id, page=n, body=chunk[:1700]))
                         chunk = chunk[1700:]
                 if chunk.strip():
-                    add(s, Chunk, doc=id, page=n, body=chunk)
+                    s.add(Chunk(doc=id, page=n, body=chunk))
                 s.commit()
             if not s.query(Chunk).filter_by(doc=id).first():
                 raise ValueError()
@@ -180,24 +199,22 @@ def process(id):
                 for p in s.query(Page).filter_by(doc=id).order_by(Page.num)
                 if p.num not in covered_pages and p.body.strip()
             ]
+            online = bool(key())
             for i in range(0, len(pending_pages), OUTLINE_BATCH_SIZE):
                 batch = pending_pages[i : i + OUTLINE_BATCH_SIZE]
-                if key():
-                    res = ask(
-                        "outline_batch",
-                        dict(
-                            pages=[
-                                dict(page=p.num, text=p.body[:4000]) for p in batch
-                            ],
-                            earlier=list(topics)[-40:],
-                            subject=d.subject,
-                        ),
-                    )
-                    by_page = {
-                        item["page"]: item for item in res.get("pages", [])
-                    }
-                else:
-                    by_page = {}
+                by_page = {}
+                if online:
+                    try:
+                        res = ask("outline_batch", dict(
+                            pages=[dict(page=p.num, text=p.body[:4000]) for p in batch],
+                            earlier=list(topics)[-40:], subject=d.subject,
+                        ))
+                        by_page = {item["page"]: item for item in res.get("pages", [])}
+                    except HTTPException as exc:
+                        if exc.status_code not in (502, 503):
+                            raise
+                        log.warning("Using local outline for doc=%d status=%d", id, exc.status_code)
+                        online = False
                 for p in batch:
                     lines = [l.strip() for l in p.body.splitlines() if l.strip()]
                     title = lines[0][:90] if lines else f"Page {p.num}"
@@ -226,10 +243,13 @@ def process(id):
             }
             for p in s.query(Page).filter_by(doc=id, visual=True).order_by(Page.num):
                 t = s.query(Topic).filter_by(doc=id, page=p.num).first()
-                if t and key() and t.id not in analyzed_topics:
+                if t and online and t.id not in analyzed_topics:
                     try:
                         x = ask("diagram", {}, preview(d, p.num).read_bytes())
                     except HTTPException as ex:
+                        if ex.status_code == 503:
+                            online = False
+                            break
                         if ex.status_code == 502:
                             log.warning(
                                 "Skipping diagram page=%d doc=%d due to validation failure",
@@ -265,8 +285,13 @@ def process(id):
                     existing_edges.add((topics[pair[0]], topics[pair[1]]))
             s.commit()
             stage("Preparing assessment index")
-            if key():
-                index_document(s, d)
+            if online:
+                try:
+                    index_document(s, d)
+                except HTTPException as exc:
+                    if exc.status_code not in (502, 503):
+                        raise
+                    log.warning("Using text search for doc=%d status=%d", id, exc.status_code)
             stage("Ready")
         except Exception as e:
             s.rollback()

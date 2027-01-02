@@ -6,10 +6,43 @@ from pydantic import BaseModel, Field, ValidationError
 from google import genai
 from google.genai import types, errors
 from .db import Chunk
+from .evidence import definition, definition_term
 
 log = logging.getLogger(__name__)
 _rate_lock = threading.Lock()
 _last_call_at = 0.0
+_DEFAULT_MODEL = "gemini-3.5-flash-lite"
+_quota_until = {}
+
+
+def _daily_limit(error):
+    return getattr(error, "code", None) == 429 and bool(
+        re.search(r"per[ _-]?day|daily", str(error), re.I)
+    )
+
+
+def _generate(**kwargs):
+    """Use the same project's backup model only for an exhausted daily allowance."""
+    primary = os.getenv("GEMINI_MODEL", "").strip() or _DEFAULT_MODEL
+    backup = os.getenv(
+        "GEMINI_FALLBACK_MODEL",
+        "gemini-3.1-flash-lite" if primary == _DEFAULT_MODEL else "",
+    ).strip()
+    for model in dict.fromkeys((primary, backup)):
+        if not model:
+            continue
+        scope = (hash(key()), model)
+        if _quota_until.get(scope, 0) > time.monotonic():
+            continue
+        _throttle()
+        try:
+            return client().models.generate_content(model=model, **kwargs), model
+        except errors.APIError as exc:
+            if not _daily_limit(exc):
+                raise
+            # Do not waste another round trip for every PDF page or user message.
+            _quota_until[scope] = time.monotonic() + 1800
+    raise HTTPException(503, "Gemini daily quota reached. Try again after the daily reset.")
 
 
 def _throttle():
@@ -49,14 +82,14 @@ def _connection(api_key):
         api_key=api_key,
         vertexai=False,
         http_options=types.HttpOptions(
-            timeout=60000,
+            timeout=25000,
             retry_options=types.HttpRetryOptions(
-                attempts=5,
-                initial_delay=4.0,
+                attempts=2,
+                initial_delay=1.0,
                 max_delay=60.0,
                 exp_base=2.0,
                 jitter=1.0,
-                http_status_codes=[408, 429, 500, 502, 503, 504],
+                http_status_codes=[408, 500, 502, 503, 504],
             ),
         ),
     )
@@ -152,7 +185,10 @@ roles = {
     "study_chat": (
         Text,
         "You are the student's personal study assistant. Answer the latest message "
-        "in concise plain text. Use the conversation for follow-ups and adapt the "
+        "in concise plain text. For a definition, state what the term means first, "
+        "then give one concrete example. Correct obvious misspellings using the "
+        "notes. Never substitute a report abstract for an answer. "
+        "Use the conversation for follow-ups and adapt the "
         "difficulty, examples and study advice to the profile, current topic and "
         "recent activity. Use only the supplied records for personal claims. "
         "Mastery is an estimate. Never invent activity or grades. For note-based "
@@ -290,15 +326,14 @@ def ask(role, payload, image=None, locks=()):
     # A quiz has an immediate local fallback. Avoid stacking provider retries
     # and validation retries while the student waits for the first question.
     options = {}
-    if quiz_request:
+    if quiz_request or role in ("teach", "study_chat", "outline_batch", "diagram"):
         options["http_options"] = types.HttpOptions(
-            timeout=45000, retry_options=types.HttpRetryOptions(attempts=1)
+            timeout=45000 if quiz_request else 18000, retry_options=types.HttpRetryOptions(attempts=1)
         )
-    for attempt in range(1 if quiz_request else 3):
+    single_attempt = quiz_request or role in ("study_chat", "outline_batch", "diagram")
+    for attempt in range(1 if single_attempt else 3):
         try:
-            _throttle()
-            result = client().models.generate_content(
-                model=os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite",
+            result, used_model = _generate(
                 contents=[types.Content(role="user", parts=content)],
                 config=types.GenerateContentConfig(
                     system_instruction=instructions,
@@ -392,6 +427,8 @@ def ask(role, payload, image=None, locks=()):
                     len(items),
                 )
                 continue
+        if role == "study_chat":
+            return dict(text=x.text, model=used_model)
         return x.model_dump()
     if role == "ocr":
         log.warning("Gemini OCR returned empty/invalid response after retries; returning empty text")
@@ -464,7 +501,12 @@ def rank(rows, q, *, semantic=True):
     tok = lambda t: re.findall(r"\w+", t.lower()) or [""]
     scores = BM25Okapi([tok(r.body) for r in rows]).get_scores(tok(q))
     if semantic and key() and all(r.vector is not None for r in rows):
-        vec = np.array(embed([q[:3000]], query=True)[0])
+        try:
+            vec = np.array(embed([q[:3000]], query=True)[0])
+        except HTTPException as exc:
+            if exc.status_code not in (502, 503):
+                raise
+            return [rows[i] for i in np.argsort(-scores)]
         matrix = np.array([r.vector for r in rows])
         sims = (matrix @ vec) / np.maximum(
             1e-12, np.linalg.norm(matrix, axis=1) * np.linalg.norm(vec)
@@ -474,6 +516,11 @@ def rank(rows, q, *, semantic=True):
 
 
 def sources(s, d, t, q, *, question_first=False):
+    if question_first and definition_term(q):
+        chunks = s.query(Chunk.page, Chunk.body).filter_by(doc=d.id).order_by(Chunk.id)
+        evidence = definition(q, ((d.title, page, body) for page, body in chunks))
+        if evidence:
+            return {evidence["page"]: evidence["text"]}
     rows = s.query(Chunk).filter_by(doc=d.id).all()
     ranked = rank(rows, q, semantic=d.embedding_model == embedding_model())
     page = [r for r in (ranked if question_first else rows) if r.page == t.page]
@@ -487,7 +534,7 @@ def sources(s, d, t, q, *, question_first=False):
 
         page.sort(key=overlap, reverse=True)
         ranked.sort(key=overlap, reverse=True)
-    selected = page[:2] + ranked[:4]
+    selected = ranked[:4] + page[:1] if question_first else page[:2] + ranked[:4]
     out = {}
     for r in dict.fromkeys(selected):
         out[r.page] = out.get(r.page, "") + " " + r.body

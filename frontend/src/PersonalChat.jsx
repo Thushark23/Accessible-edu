@@ -117,7 +117,7 @@ export function PersonalChat() {
             </p>
           </div>
         )}
-        {turns.map(({ message, reply, engine, fallback }, i) => (
+        {turns.map(({ message, reply, engine, model, fallback, reason }, i) => (
           <div key={i} className="personal-turn">
             <p className="student-text">
               <span className="sr-only">You wrote </span>
@@ -125,10 +125,13 @@ export function PersonalChat() {
             </p>
             <div className="assistant-text">
               <small>
-                {fallback ? "Gemini unavailable · Local ML" : engine}
+                {model?.match(/^gemini-[\d.]+-flash-lite$/)
+                  ? `Gemini ${model.split("-")[1]} Flash-Lite`
+                  : engine}
+                {fallback && ` · ${reason || "Gemini was unavailable for this reply."}`}
               </small>
               <p lang={/[ಅ-೯]/.test(reply) ? "kn" : "en"}>{reply}</p>
-              <Read text={reply} />
+              <Read text={reply} language={/[ಅ-೯]/.test(reply) ? "kn" : "en"} />
             </div>
           </div>
         ))}
@@ -216,6 +219,9 @@ export function PersonalChat() {
       </div>
       <dialog ref={settings} aria-label="Chat settings">
         <h3>Chat settings</h3>
+        {!user.ai && (
+          <p>Gemini isn’t configured. Run configure-gemini.cmd and restart the server to enable it.</p>
+        )}
         {user.ai && (
           <div className="row chat-options">
             <select

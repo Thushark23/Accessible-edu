@@ -1,0 +1,26 @@
+{
+  "source": "ASSISTments 2009-10 corrected skill-builder",
+  "sha256": "162ef8d2d28bcbfea6591a282994062bd8d5eaa00636544292a0d268dca6e5da",
+  "original_rows": 346860,
+  "train_rows": 226260,
+  "test_rows": 56845,
+  "train_students": 3330,
+  "test_students": 833,
+  "seed": 7,
+  "baseline": {
+    "log_loss": 0.6331354072080267,
+    "brier": 0.2175464440975776,
+    "accuracy": 0.6663206966311901
+  },
+  "fitted": {
+    "log_loss": 0.5924354672403228,
+    "brier": 0.20222300147960032,
+    "accuracy": 0.6982672178731638
+  },
+  "parameters": [
+    0.7523307039350277,
+    0.059539305196306534,
+    0.2617414785369954,
+    0.21036106590646655
+  ]
+}

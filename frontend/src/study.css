@@ -254,7 +254,8 @@
 }
 .personal-chat .personal-log {
   flex: 1;
-  min-height: 5rem;
+  min-height: 3rem;
+  overscroll-behavior-y: contain;
   max-height: none;
   margin-top: 0.4rem;
 }
@@ -408,6 +409,13 @@
   }
   .chat-utilities {
     margin-block: 0;
+  }
+  .chat-utilities button {
+    padding: 0.25rem;
+    min-height: 2rem;
+  }
+  .personal-chat .personal-log {
+    margin-top: 0;
   }
   .chat-composer {
     padding: 0.35rem;

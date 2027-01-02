@@ -7,6 +7,33 @@ from .test_flow import c, post, tmp, sample
 from app.agents import ask, embed, embedding_model
 
 
+def test_daily_quota_uses_backup_then_skips_exhausted_model(monkeypatch):
+    from app import agents
+    from google.genai.errors import ClientError
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.delenv("GEMINI_FALLBACK_MODEL", raising=False)
+    monkeypatch.setenv("GEMINI_MIN_INTERVAL_SEC", "0")
+    monkeypatch.setattr(agents, "_quota_until", {})
+    exhausted = ClientError(429, {"error": {"message": "RequestsPerDayPerProjectPerModel"}})
+    ok = SimpleNamespace(text='{"text":"Hello"}')
+    with patch("app.agents.client") as factory:
+        generate = factory.return_value.models.generate_content
+        generate.side_effect = [exhausted, ok, ok, exhausted]
+        for _ in range(2):
+            result = ask("study_chat", {"message": "Hello"})
+            assert result == {"text": "Hello", "model": "gemini-3.1-flash-lite"}
+        assert [c.kwargs["model"] for c in generate.call_args_list] == [
+            "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite",
+        ]
+        for _ in range(2):
+            with pytest.raises(HTTPException, match="daily quota"):
+                ask("study_chat", {"message": "Hello"})
+        assert generate.call_count == 4
+
+
 def test_gemini_sdk(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-credential")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")

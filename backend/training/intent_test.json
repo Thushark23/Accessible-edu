@@ -1,0 +1,74 @@
+{
+  "hello": [
+    "Good morning tutor",
+    "Hello study buddy",
+    "ನಮಸ್ಕಾರ ಸಹಾಯಕ",
+    "ಹಾಯ್ ಸ್ನೇಹಿತ",
+    "namaskara guru",
+    "hey hegiddira"
+  ],
+  "plan": [
+    "I only have half an hour to plan revision",
+    "Build a timetable for finals",
+    "ಓದಲು ವೇಳಾಪಟ್ಟಿ ಬೇಕಾಗಿದೆ",
+    "ಪರೀಕ್ಷೆಗೆ ಓದಿನ ಯೋಜನೆ ಕೊಡಿ",
+    "exam ge schedule kodi",
+    "swalpa time ide study plan beku"
+  ],
+  "focus": [
+    "Which chapters need extra practice",
+    "Point out the areas where I keep failing",
+    "ಯಾವ ವಿಷಯವನ್ನು ಮತ್ತೆ ಓದಲಿ",
+    "ನನ್ನ ದುರ್ಬಲ ಭಾಗ ಯಾವುದು",
+    "yaava topic kashta agide",
+    "munde yenu odabeku"
+  ],
+  "progress": [
+    "Did my scores improve",
+    "How many marks did I earn yesterday",
+    "ನನ್ನ ಅಂಕ ಹೇಗಿದೆ",
+    "ಪರೀಕ್ಷೆಯ ಫಲಿತಾಂಶ ತೋರಿಸಿ",
+    "quiz alli eshtu marks bandide",
+    "nanna progress hegide"
+  ],
+  "recent": [
+    "Which chapter was I on yesterday",
+    "Take me back to my last lesson",
+    "ನಿನ್ನೆ ಓದಿದ ಪಾಠ ಯಾವುದು",
+    "ನಾನು ಎಲ್ಲಿ ನಿಲ್ಲಿಸಿದ್ದೆ",
+    "last yav lesson odidde",
+    "elli bittidde nenapisu"
+  ],
+  "profile": [
+    "Remind me what degree I'm taking",
+    "Tell me my saved preferences",
+    "ನನ್ನ ಗುರಿಯನ್ನು ನೆನಪಿಸು",
+    "ನನ್ನ ಖಾತೆಯ ವಿವರಗಳು",
+    "nanna course yenu",
+    "profile alli enide"
+  ],
+  "current": [
+    "Walk me through this section",
+    "Give the gist of the open page",
+    "ಈ ಅಧ್ಯಾಯದ ಸಾರಾಂಶ ಕೊಡು",
+    "ಇದನ್ನು ಸರಳವಾಗಿ ತಿಳಿಸಿ",
+    "ee page artha heli",
+    "ee lesson simple aagi explain maadu"
+  ],
+  "more": [
+    "Could you expand on that",
+    "Give one additional example",
+    "ಮತ್ತೊಂದು ಉದಾಹರಣೆ ನೀಡಿ",
+    "ಇನ್ನಷ್ಟು ವಿವರ ಕೊಡು",
+    "bere example torisu",
+    "innu swalpa heli"
+  ],
+  "notes": [
+    "Tell me what DHCP does",
+    "How do roots absorb water",
+    "ಗುರುತ್ವಾಕರ್ಷಣೆ ಎಂದರೇನು",
+    "TCP ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+    "router andre enu",
+    "photosynthesis explain maadi"
+  ]
+}

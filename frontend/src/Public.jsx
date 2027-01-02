@@ -159,7 +159,7 @@ export function Landing() {
               <p aria-live="polite" lang={i === 2 ? "kn" : "en"}>
                 {copy[i]}
               </p>
-              <Read text={copy[i]} />
+              <Read text={copy[i]} language={i === 2 ? "kn" : "en"} />
             </article>
           </div>
         </div>
@@ -432,6 +432,14 @@ export function Controls() {
           onChange={(e) => change({ ...prefs, high: e.target.checked })}
         />{" "}
         High contrast
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={!!prefs.deviceVoice}
+          onChange={(e) => change({ ...prefs, deviceVoice: e.target.checked })}
+        />
+        Prefer my device’s voice for Read aloud
       </label>
       <Read text="Your reading preferences apply across the workspace." />
     </div>

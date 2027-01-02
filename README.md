@@ -12,6 +12,7 @@ PowerShell equivalent from the extracted project root
 Set-Location backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m app.voices
 python configure.py
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe serve.py
@@ -27,11 +28,19 @@ The startup script installs google-genai and migrates the database. Existing doc
 
 The defaults are GEMINI_MODEL=gemini-3.5-flash-lite and GEMINI_EMBEDDING_MODEL=gemini-embedding-2. Choose models available to your project with structured multimodal responses and text embeddings respectively. See [Google's model list](https://ai.google.dev/gemini-api/docs/models), [structured output guide](https://ai.google.dev/gemini-api/docs/generate-content/structured-output) and [embedding guide](https://ai.google.dev/gemini-api/docs/embeddings). A value set in the shell takes priority over the corresponding .env entry.
 
+If the default model reaches its daily quota, the app tries Gemini 3.1 Flash-Lite under the same Google project. It waits 30 minutes before checking an exhausted model again. Set `GEMINI_FALLBACK_MODEL` to choose another available Gemini model, or set `GEMINI_FALLBACK_MODEL=` to disable this behavior. For custom primary models, a backup is opt-in. Personal chat identifies local responses and explains why it switched.
+
 For manual setup, skip the configuration helper.
 
 If backend/.env is missing, copy backend/.env.example to backend/.env and edit it locally. Never commit secrets. Configure GEMINI_API_KEY for structured document analysis, semantic embeddings, vision, teaching, translation, question generation and grading. Configure YOUTUBE_API_KEY with Data API v3 enabled for video discovery. Restart after changing credentials or model names. Use a random private SECRET_KEY to bind existing opaque sessions to the installation. For the bundled local server set FRONTEND_URL to http://127.0.0.1:8739. The template also supports Vite on localhost:5173.
 
-Without keys the server supports accounts, text-based material, keyword practice, reading and progress. There is no offline web app. Install Tesseract on PATH for local OCR or use configured vision. Browser speech requires compatible voices and microphone permissions. AI calls can incur costs and send document text, page images, selected profile fields and learning history to Google Gemini. Video search sends subject and topic to YouTube. Use only materials and data you have permission to process. Start with a short PDF as analysis can make multiple requests per page.
+Without keys the server supports accounts, text-based material, keyword practice, reading and progress. There is no offline web app. Install Tesseract on PATH for local OCR or use configured vision. AI calls can incur costs and send document text, page images, selected profile fields and learning history to Google Gemini. Video search sends subject and topic to YouTube. Use only materials and data you have permission to process. Start with a short PDF as analysis can make multiple requests per page.
+
+**Read aloud** uses local [Piper](https://pypi.org/project/piper-tts/) neural voices for English and Kannada. On first launch, `start.cmd` downloads and verifies about 127 MB of voice data in `backend/voices`. Later launches reuse those files. Reading sends sentences to the app server, where audio is generated in memory without an external speech service, Gemini key or microphone. Kannada definitions keep their Kannada voice through English technical terms. The next sentence is prepared while the current one plays.
+
+If a voice is missing, [eSpeak NG](https://github.com/espeak-ng/espeak-ng) provides basic speech. Restart online with `start.cmd` to retry installation. **Accessibility → Prefer my device’s voice for Read aloud** tries an installed matching voice first. Sound must be allowed in the browser. Dictation and voice commands still require microphone permission.
+
+The [English LJ Speech voice](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD) uses public-domain recordings. The [Kannada voice by micahchoo](https://huggingface.co/micahchoo/piper-kn) uses [SYSPIN recordings](https://syspin.iisc.ac.in/datasets) from the Indian Institute of Science, Bengaluru, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its author recommends non-commercial use only because of the base checkpoint's research licence. This setup is intended for the non-commercial hackathon demo.
 
 SQLite is the default. For PostgreSQL provision the vector extension first and use a postgresql+psycopg:// connection URL. Run migrations on the chosen database. Local uploads are under backend/uploads. Run from the backend directory. Do not expose this development server publicly.
 

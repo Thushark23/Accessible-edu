@@ -24,7 +24,6 @@ import {
   modes,
   Select,
   MaterialSelect,
-  speak,
 } from "./common";
 export function Topics() {
   let { d, t, go } = useApp();
@@ -415,6 +414,12 @@ export function Study({ tutor = false }) {
                       <X />
                     </button>
                   </div>
+                  {x.local && (
+                    <small>
+                      {x.pages.length ? "Local answer from your notes" : "Offline glossary"}
+                      {x.reason && ` · ${x.reason}`}
+                    </small>
+                  )}
                   <p
                     className="prose"
                     lang={x.mode === "Kannada" ? "kn" : "en"}
@@ -424,7 +429,7 @@ export function Study({ tutor = false }) {
                   {x.note_evidence && (
                     <div className="note">
                       <b>From your notes</b>
-                      <p lang={x.mode === "Kannada" ? "kn" : "en"}>
+                      <p lang={/[ಅ-೯]/.test(x.note_evidence) ? "kn" : "en"}>
                         {x.note_evidence}
                       </p>
                     </div>
@@ -434,9 +439,10 @@ export function Study({ tutor = false }) {
                   ))}
                   <div className="row">
                     <Read
-                      text={[x.explanation, x.note_evidence]
-                        .filter(Boolean)
-                        .join(" ")}
+                      language={x.mode === "Kannada" ? "kn" : "en"}
+                      text={x.mode === "Kannada" && !/[ಅ-೯]/.test(x.note_evidence)
+                        ? x.explanation
+                        : [x.explanation, x.note_evidence].filter(Boolean).join("\n\n")}
                     />
                     <button
                       onClick={() =>
@@ -528,7 +534,7 @@ export function Study({ tutor = false }) {
   );
 }
 export function Glossary() {
-  let { d, go, act, run } = useApp(),
+  let { d, go, act, run, M } = useApp(),
     [q, Q] = useState(""),
     [letter, L] = useState(""),
     [filter, F] = useState("All"),
@@ -547,6 +553,10 @@ export function Glossary() {
       )
       .sort((a, b) => a.word.localeCompare(b.word)),
     a = items.find((x) => x.id === selected) || items[0];
+  const definition = show && a && (
+    d.pages.find((p) => p.num === a.page)?.body.split(/[.\n]/)
+      .find((line) => line.includes(a.word)) || "Review the original page."
+  );
   let save = (x, b) => run(() => act("vocab", { term: x.id, ...b }));
   return (
     <>
@@ -607,19 +617,11 @@ export function Glossary() {
             <small>Flashcard</small>
             <h2>{a.word}</h2>
             <div className="row">
-              <Read text={a.word} />
+              <Read text={definition || a.word} />
               <button onClick={() => H(!show)}>Flip card</button>
               <Source n={a.page} />
             </div>
-            {show && (
-              <p>
-                {d.pages
-                  .find((p) => p.num === a.page)
-                  .body.split(/[.\n]/)
-                  .find((x) => x.includes(a.word)) ||
-                  "Review the original page."}
-              </p>
-            )}
+            {definition && <p>{definition}</p>}
             <div className="row">
               {["Saved", "Mastered"].map((k) => (
                 <button key={k} onClick={() => save(a, { [k]: !vocab(a)[k] })}>
@@ -633,13 +635,15 @@ export function Glossary() {
                   onClick={() =>
                     run(async () => {
                       let t = d.concepts.find((x) => x.page === a.page);
+                      const mode = m === "Kannada" ? m : "Simple English";
                       await act("teach", {
                         topic: t.id,
                         question:
                           "Simple and formal definition, example and related ideas for " +
                           a.word,
-                        mode: m,
+                        mode,
                       });
+                      M(mode);
                       go("tutor", t);
                     })
                   }

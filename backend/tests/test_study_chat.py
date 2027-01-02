@@ -79,7 +79,8 @@ def test_chat_context_and_memory(monkeypatch):
         assert payload["history"] == [{"message": "Help me prepare", "reply": "Study algebra."}]
         assert "private local question" not in str(payload)
         ask.side_effect = HTTPException(503, "offline")
-        assert send(a, "Make a study plan", gemini=True)["fallback"]
+        local = send(a, "Make a study plan", gemini=True)
+        assert local["fallback"] and local["reason"] == "offline"
     for n in range(CHAT_LIMIT):
         send(a, "hello " + str(n))
     user_id = a.get("/api/me").json()["id"]

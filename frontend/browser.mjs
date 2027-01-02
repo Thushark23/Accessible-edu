@@ -43,6 +43,51 @@ try {
   };
   await p.goto(url);
   await p.waitForSelector("h1");
+  // Check actual English playback samples, not just speech start/end events.
+  await p.evaluate(() => {
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      AudioBufferSourceNode.prototype.start = original;
+      window.readerMeter = this.context.createAnalyser();
+      this.connect(window.readerMeter);
+      return original.apply(this, args);
+    };
+  });
+  const speechResponse = (language) => p.waitForResponse(
+    (r) => r.url().endsWith("/api/speech") &&
+      r.request().postDataJSON().language === language,
+    { timeout: 20000 },
+  );
+  const english = speechResponse("en");
+  await button("Read aloud");
+  assert.equal((await english).request().postDataJSON().language, "en");
+  await p.waitForFunction(() => {
+    const meter = window.readerMeter;
+    if (!meter) return false;
+    const samples = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(samples);
+    return samples.some((sample) => Math.abs(sample) > 0.01);
+  });
+  await button("Stop reading");
+  // No settings change is needed to read Kannada, even without a device voice.
+  await button("Kannada");
+  const clip = speechResponse("kn");
+  const nextSentence = p.waitForRequest(
+    (r) => r.url().endsWith("/api/speech") &&
+      r.postDataJSON().text.includes("Photosynthesis"),
+    { timeout: 20000 },
+  );
+  await button("Read aloud");
+  const audio = await clip;
+  assert.equal(audio.status(), 200);
+  assert.equal(audio.headers()["content-type"], "audio/wav");
+  assert.equal(audio.request().postDataJSON().language, "kn");
+  assert.equal((await audio.body()).subarray(0, 4).toString(), "RIFF");
+  const mixed = (await nextSentence).postDataJSON();
+  assert.equal(mixed.language, "kn");
+  assert.match(mixed.text, /[ಅ-೯].*Photosynthesis.*[ಅ-೯]/u);
+  await button("Stop reading");
+  await button("Simple English");
   await shot("landing");
   for (let width of [390, 820]) {
     await p.setViewportSize({ width, height: 900 });
