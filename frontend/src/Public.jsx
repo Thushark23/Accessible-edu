@@ -478,6 +478,7 @@ export function Profile({ wizard = false }) {
       "Low vision",
       "Blind",
     ],
+    "Semester or year": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "Other"],
     "Education level": ["High School", "Diploma", "Undergraduate", "Graduate", "Other"],
     "Degree or course": ["Computer Science", "Mathematics", "Physics", "Engineering", "Other"],
   };

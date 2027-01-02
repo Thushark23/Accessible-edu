@@ -325,7 +325,7 @@ export function Study({ tutor = false }) {
                             ask("Define " + x.word);
                           }}
                         >
-                          {x.word}
+                          {x.word.toLowerCase()}
                         </button>
                       ),
                     )}
@@ -554,6 +554,16 @@ export function Glossary() {
             vocab(a)[filter]),
       )
       .sort((a, b) => a.word.localeCompare(b.word)),
+      // Deduplicate: keep first occurrence of each word (case-insensitive)
+      const lowerSet = new Set();
+      items = items.filter((x) => {
+        const lower = x.word.toLowerCase();
+        if (lowerSet.has(lower)) {
+          return false;
+        }
+        lowerSet.add(lower);
+        return true;
+      }),
     a = items.find((x) => x.id === selected) || items[0];
   const definition = show && a && (
     d.pages.find((p) => p.num === a.page)?.body.split(/[.\n]/)
@@ -583,7 +593,7 @@ export function Glossary() {
         </div>
       </div>
       <div className="chip-row">
-        {[...new Set(d.terms.map((x) => x.word[0].toUpperCase()))]
+        {[...new Set(d.terms.map((x) => x.word.toLowerCase()))]
           .sort()
           .map((l) => (
             <button
@@ -609,7 +619,7 @@ export function Glossary() {
                     save(x, {});
                   }}
                 >
-                  {x.word}
+                  {x.word.toLowerCase()}
                   {vocab(x).Mastered ? " ✓" : ""}
                 </button>
               ))}
