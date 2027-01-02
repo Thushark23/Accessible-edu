@@ -146,6 +146,23 @@ try {
       await p.locator(".note-choice").first().click();
       await p.waitForSelector(".reader");
     }
+    if (name === "diagram") {
+      await button("Search diagrams");
+      const input = p.getByRole("textbox", { name: "Search diagrams" });
+      const results = p.locator(".diagram-results button");
+      await input.fill("no-such-diagram");
+      assert.equal(await results.count(), 0);
+      await input.fill("page 2");
+      assert.equal(await results.count(), 1);
+      await input.press("Enter");
+      await p.locator('main img[src$="/file/2"]').waitFor();
+      await button("Search diagrams");
+      await input.fill("packet");
+      await input.press("ArrowDown");
+      await p.locator(".diagram-results button:focus").waitFor();
+      await p.keyboard.press("Enter");
+      await p.locator('main img[src$="/file/1"]').waitFor();
+    }
     if (name === "progress") {
       await p.waitForSelector(".topic-name");
       assert.equal(await p.locator(".topic-name svg").count(), 0);

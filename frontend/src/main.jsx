@@ -308,7 +308,7 @@ function App() {
     overview: <Overview />,
     study: <Study />,
     tutor: <Study tutor />,
-    diagram: <Visual key={t?.id} />,
+    diagram: <Visual />,
     glossary: <Glossary />,
     videos: <Videos key={t?.id} />,
     quiz: <Assessment />,

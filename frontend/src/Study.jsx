@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from "react";
 import { PersonalChat } from "./PersonalChat";
 import {
   History,
+  Search,
+  Workflow,
   X,
   List,
   BookOpen,
@@ -703,20 +705,154 @@ export function Graph({ nodes, edges, select }) {
     </div>
   );
 }
+// A diagram belongs to one topic, but the same page can have several titles.
+function diagramPages(d) {
+  const diagrams = new Map(d.diagrams.map((item) => [item.topic, item]));
+  const pages = new Map();
+  for (const topic of d.concepts) {
+    if (!pages.has(topic.page)) pages.set(topic.page, { topic, topics: [] });
+    const entry = pages.get(topic.page);
+    entry.topics.push(topic);
+    if (diagrams.has(topic.id)) {
+      entry.diagram = diagrams.get(topic.id);
+      entry.topic = topic;
+    }
+  }
+  const previews = new Set(d.pages.filter((p) => p.visual).map((p) => p.num));
+  return [...pages.values()]
+    .filter(({ topic, diagram }) => diagram || previews.has(topic.page))
+    .sort(
+      (a, b) =>
+        Number(!!b.diagram) - Number(!!a.diagram) ||
+        a.topic.page - b.topic.page,
+    );
+}
+
+function DiagramSearch({ pages }) {
+  const { t, go } = useApp();
+  const dialog = useRef(null);
+  const input = useRef(null);
+  const list = useRef(null);
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const pageNumber = term.match(/^(?:page\s*|p\.?\s*)?(\d+)$/);
+  const words = term.split(/\s+/);
+  function matchesText(value) {
+    const text = value.toLowerCase();
+    return words.every((word) => text.includes(word));
+  }
+  const matches = [];
+  for (const { topic, topics, diagram } of pages) {
+    if (pageNumber && topic.page !== Number(pageNumber[1])) continue;
+    const info = diagram?.info;
+    const titles = topics.map((item) => item.title);
+    const labels = info?.nodes.map((node) => node.label) || [];
+    let target = topic;
+    let detail = info?.description || titles.slice(1).join(" · ");
+    if (term && !pageNumber) {
+      const text = [...titles, ...labels, info?.description].join(" ");
+      if (!matchesText(text)) continue;
+      target = topics.find((item) => matchesText(item.title)) || topic;
+      const component = labels.find(matchesText);
+      if (component) detail = "Component · " + component;
+      else if (target !== topic) detail = info?.description || topic.title;
+    }
+    matches.push({ topic: target, diagram, detail });
+  }
+
+  function open(topic) {
+    dialog.current.close();
+    if (topic.id !== t.id) go("diagram", topic);
+  }
+  function handleKey(event) {
+    if (event.nativeEvent.isComposing) return;
+    const inSearch = event.target === input.current;
+    if (inSearch && event.key === "Enter" && matches.length) {
+      event.preventDefault();
+      open(matches[0].topic);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const items = [input.current, ...list.current.children];
+      const delta = event.key === "ArrowDown" ? 1 : -1;
+      const index = items.indexOf(event.target);
+      items[(index + delta + items.length) % items.length].focus();
+    }
+  }
+  return (
+    <>
+      <button
+        aria-haspopup="dialog"
+        onClick={() => {
+          dialog.current.showModal();
+          input.current.focus();
+          list.current.scrollTop = 0;
+        }}
+      >
+        <Search /> Search diagrams
+      </button>
+      <dialog
+        className="diagram-search"
+        ref={dialog}
+        aria-label="Search diagrams"
+        onClose={() => setQuery("")}
+      >
+        <div className="row spread">
+          <h3>Search diagrams</h3>
+          <button
+            aria-label="Close diagram search"
+            onClick={() => dialog.current.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <div onKeyDown={handleKey}>
+          <input
+            ref={input}
+            aria-label="Search diagrams"
+            placeholder="Topic, component or page"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              list.current.scrollTop = 0;
+            }}
+          />
+          <p role="status">
+            {!pages.length
+              ? "No diagrams or page previews in this material."
+              : !matches.length
+                ? "No matches. Try a different topic, component or page number."
+                : matches.length +
+                  (matches.length === 1 ? " result" : " results")}
+          </p>
+          <div className="diagram-results" ref={list}>
+            {matches.map(({ topic, diagram, detail }) => (
+              <button
+                key={topic.page}
+                aria-current={t.page === topic.page ? "page" : undefined}
+                onClick={() => open(topic)}
+              >
+                {diagram ? <Workflow /> : <FileText />}
+                <span>
+                  <small>
+                    {diagram ? "Diagram" : "Page preview"} · Page {topic.page}
+                    {t.page === topic.page && " · Current"}
+                  </small>
+                  {topic.title}
+                  {detail && <small>{detail}</small>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 export function Visual() {
-  let { d, t, act, run, go } = useApp(),
-    [i, I] = useState(0),
-    [z, Z] = useState(1),
-    [res, A] = useState(),
-    [end, E] = useState(""),
-    [q, Q] = useState("");
-  let pic = d.diagrams.find(
-      (a) => d.concepts.find((c) => c.id === a.topic)?.page === t.page,
-    ),
-    x = pic?.info,
-    n = x?.nodes[i],
-    names = x?.nodes.map((a) => a.label) || [],
-    p = d.pages.find((a) => a.num === t.page);
+  const { d, t } = useApp();
+  const pages = React.useMemo(() => diagramPages(d), [d]);
+  const current = pages.find(({ topic }) => topic.page === t.page);
   return (
     <>
       <div className="toolbar-card">
@@ -724,7 +860,26 @@ export function Visual() {
           <MaterialSelect />
           <Topics />
         </div>
+        <DiagramSearch pages={pages} />
       </div>
+      <DiagramView key={t.id} pic={current?.diagram} />
+    </>
+  );
+}
+
+function DiagramView({ pic }) {
+  let { d, t, act, run, go } = useApp(),
+    [i, I] = useState(0),
+    [z, Z] = useState(1),
+    [res, A] = useState(),
+    [end, E] = useState(""),
+    [q, Q] = useState("");
+  let x = pic?.info,
+    n = x?.nodes[i],
+    names = x?.nodes.map((a) => a.label) || [],
+    p = d.pages.find((a) => a.num === t.page);
+  return (
+    <>
       <div className="pair">
         <article>
           <div className="row">
