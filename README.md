@@ -1,6 +1,23 @@
-# Accessible education · GHCI hackathon
+# VidyaBridge AI (Accessible Education · GHCI Hackathon)
 
-A student workspace for reading undergraduate materials, practising recall and improving written answers. “Study space” is a descriptive UI label. The product has no assigned brand.
+An accessible student workspace for reading undergraduate materials, practising recall, and improving written answers in English and Kannada.
+
+## Live Demo
+
+- **Frontend (Vercel):** https://vidyabridge-ai.vercel.app
+- **Backend API (Render):** https://vidyabridge-ai.onrender.com
+
+> Note: The Render backend runs on a free instance and may take a few seconds to wake up on the first request.
+
+## Key Features
+
+- **English & Kannada Support:** Bilingual interface, reading controls, and Kannada explanations with cited source pages.
+- **AI Tutor & Personal Chat:** Ask topic-specific questions grounded in your uploaded notes (Gemini + ML or Local ML mode) with saved chat history and follow-ups.
+- **Exam Coach:** Generate mark-based practice prompts, submit draft answers, get feedback across separate rubric dimensions, and rewrite to improve.
+- **Read Aloud & Accessibility:** Browser speech synthesis, customizable reading controls, dyslexia-friendly typography (`Atkinson Hyperlegible`, `Noto Sans Kannada`), and high-contrast/accessible layouts.
+- **OCR & Document Analysis:** Upload PDFs, slides, and diagrams with PyMuPDF/python-pptx parsing, Tesseract OCR or Gemini Vision, and semantic indexing.
+- **Assessments & Revision Tracking:** AI-generated quizzes (with keyword practice fallback), Bayesian Knowledge Tracing (BKT) mastery estimates, and spaced revision queues.
+- **Video Discovery:** Find relevant YouTube study videos and match authorized VTT/SRT captions to topics.
 
 ## Windows 11 quick start
 
