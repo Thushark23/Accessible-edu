@@ -1,3 +1,79 @@
+.impact-start,
+.impact-resume {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1.4rem;
+  margin-bottom: 1.4rem;
+  border-bottom: 1px solid var(--border);
+}
+.impact-start > div {
+  flex: 1 1 20rem;
+  max-width: 42rem;
+}
+.impact-start h3,
+.impact-report h3,
+.impact-start p {
+  margin: 0;
+}
+.impact-start p {
+  margin-top: 0.35rem;
+}
+.impact-history,
+.impact-report,
+.impact-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.impact-history {
+  border-top: 1px solid var(--border);
+  padding-top: 1.2rem;
+}
+.impact-history > button {
+  justify-self: start;
+}
+.impact-history label {
+  max-width: 22rem;
+}
+.workspace > .impact-report {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1.4rem;
+  margin-bottom: 1.4rem;
+}
+.impact-score progress {
+  margin: 0.35rem 0 0;
+  height: 0.7rem;
+}
+.impact-score + .impact-score {
+  --progress: var(--accent);
+}
+.impact-report table {
+  margin-top: 0.5rem;
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.impact-report :is(th, td) {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.impact-report th:first-child {
+  text-align: left;
+  width: 50%;
+  padding-right: 0.6rem;
+}
+.impact-report tr > :not(:first-child) {
+  padding-left: 0.5rem;
+}
+.impact-review > :is(h2, p, .row) {
+  margin: 0;
+}
+.impact-review .note {
+  padding-block: 0.4rem;
+}
 .analytics {
   container: analytics / inline-size;
   display: grid;

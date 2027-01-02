@@ -1,4 +1,6 @@
 import React, { useRef, useState } from "react";
+import { Bilingual } from "./Bilingual";
+import { ImpactHistory } from "./Impact";
 import {
   AreaChart,
   Area,
@@ -34,7 +36,7 @@ function Metric({ icon: Icon, title, value, detail }) {
     <div className="metric">
       <span>
         <Icon size={18} />
-        {title}
+        <Bilingual en={title} />
       </span>
       <strong>{value}</strong>
       <div>{detail}</div>
@@ -64,7 +66,9 @@ function ScoreTrend({ attempts }) {
   return (
     <article className="trend-panel">
       <div className="row spread">
-        <h3>Score trend</h3>
+        <h3>
+          <Bilingual en="Score trend" />
+        </h3>
         {attempts.length > 5 && (
           <select
             aria-label="Score history range"
@@ -180,7 +184,9 @@ function Coverage({ topics }) {
   ];
   return (
     <article className="coverage-panel">
-      <h3>Topic coverage</h3>
+      <h3>
+        <Bilingual en="Topic coverage" />
+      </h3>
       <div className="coverage-content">
         <div className="coverage-ring">
           <ProgressRing
@@ -229,7 +235,9 @@ function TopicList({ topics }) {
   return (
     <article className="topic-list">
       <div className="row spread">
-        <h3>Topic performance</h3>
+        <h3>
+          <Bilingual en="Topic performance" />
+        </h3>
         <div className="topic-filters">
           <div>
             <Search size={16} />
@@ -321,18 +329,20 @@ function TopicList({ topics }) {
   );
 }
 
-export function Progress() {
-  const { d, go } = useApp();
+export function progressSummary(d) {
   const attempts = d.results.map(({ at, info }, i) => ({
     number: i + 1,
     day: date(at),
     score: info.score,
+    baseline: info.before_score,
     count: info.rows.length,
     correct: info.rows.filter((r) => r.ok).length,
   }));
   const latest = attempts.at(-1);
   const previous = attempts.at(-2);
-  const change = previous ? latest.score - previous.score : 0;
+  const change = previous
+    ? latest.score - (latest.baseline ?? previous.score)
+    : 0;
   const average = latest
     ? Math.round(attempts.reduce((n, r) => n + r.score, 0) / attempts.length) +
       "%"
@@ -357,11 +367,40 @@ export function Progress() {
         Number(b.due) - Number(a.due) ||
         (a.review?.due ?? Infinity) - (b.review?.due ?? Infinity),
     );
+  return {
+    attempts,
+    latest,
+    previous,
+    change,
+    average,
+    correct,
+    total,
+    mastered,
+    topics,
+  };
+}
+
+export function Progress() {
+  const { d, go } = useApp();
+  const {
+    attempts,
+    latest,
+    previous,
+    change,
+    average,
+    correct,
+    total,
+    mastered,
+    topics,
+  } = progressSummary(d);
+  const assessed = topics.filter(({ state }) => state?.n);
   return (
     <section className="analytics">
       <div className="analytics-header">
-        <h2>Learning overview</h2>
-        <MaterialSelect />
+        <h2>
+          <Bilingual en="Learning overview" />
+        </h2>
+        <MaterialSelect bilingual />
         {latest && (
           <button className="primary" onClick={() => go("quiz")}>
             <ListChecks /> Take assessment
@@ -376,8 +415,14 @@ export function Progress() {
           detail={
             previous
               ? change === 0
-                ? "Same as last time"
-                : (change > 0 ? "+" : "") + change + " pts vs previous"
+                ? latest.baseline != null
+                  ? "Same as before review"
+                  : "Same as last time"
+                : (change > 0 ? "+" : "") +
+                  change +
+                  (latest.baseline != null
+                    ? " pts vs before review"
+                    : " pts vs previous")
               : latest?.day || "No attempts yet"
           }
         />
@@ -411,6 +456,38 @@ export function Progress() {
         <ScoreTrend attempts={attempts} />
         <Coverage topics={topics} />
       </div>
+      <ImpactHistory />
+      {assessed.length > 0 && (
+        <section className="topic-insights">
+          {["Strengths", "Needs practice"].map((label, i) => {
+            const matches = assessed.filter(({ state }) =>
+              i ? state.wrong > 0 : !state.wrong,
+            );
+            return (
+              <div key={label}>
+                <h3>
+                  <Bilingual en={label} />
+                </h3>
+                <small>
+                  {i
+                    ? "Topics with missed questions"
+                    : "All answers correct so far"}
+                </small>
+                <ul>
+                  {matches.slice(0, 3).map(({ topic, state }) => (
+                    <li key={topic.id}>
+                      <button onClick={() => go(i ? "quiz" : "study", topic)}>
+                        {topic.title} · {state.n - state.wrong}/{state.n}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {!matches.length && <p>No matching topics yet.</p>}
+              </div>
+            );
+          })}
+        </section>
+      )}
       <TopicList topics={topics} />
       <Read
         text={

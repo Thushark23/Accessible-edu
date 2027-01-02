@@ -1,5 +1,6 @@
 import React, { useContext, createContext, useEffect, useRef, useState } from "react";
 import { Mic, Square, Volume2 } from "lucide-react";
+import { Bilingual } from "./Bilingual";
 import { speak } from "./speech";
 export const Context = createContext(),
   useApp = () => useContext(Context);
@@ -29,7 +30,7 @@ export async function api(path, body, signal) {
   return data;
 }
 export const modes = ["Simple English", "Academic English", "Kannada"];
-export function Read({ text, language }) {
+export function Read({ text, language, bilingual }) {
   const app = useApp();
   const [playing, setPlaying] = useState(false);
   const cancel = useRef();
@@ -42,7 +43,7 @@ export function Read({ text, language }) {
   return (
     <button type="button" onClick={toggle}>
       {playing ? <Square /> : <Volume2 />}
-      {playing ? "Stop reading" : "Read aloud"}
+      {bilingual ? <Bilingual en={playing ? "Stop reading" : "Read aloud"} /> : playing ? "Stop reading" : "Read aloud"}
     </button>
   );
 }
@@ -82,12 +83,12 @@ export function Select({ label, value, set, options }) {
     </label>
   );
 }
-export function MaterialSelect() {
+export function MaterialSelect({bilingual=false}) {
   let { d, user, run, load } = useApp();
   if (!d || !user?.docs?.length) return null;
   return (
     <label>
-      Study material
+      {bilingual ? <Bilingual en="Study material" /> : "Study material"}
       <select value={d.id} onChange={(e) => run(() => load(+e.target.value))}>
         {user.docs.map((x) => (
           <option value={x.id} key={x.id}>

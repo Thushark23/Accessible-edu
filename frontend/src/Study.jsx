@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import { PersonalChat } from "./PersonalChat";
+import { findTerms, glossaryIndex } from "./glossary";
 import {
   History,
   Search,
@@ -216,6 +217,9 @@ export function Study({ tutor = false }) {
       });
   const body = p.body.trim();
   const heading = body.split("\n", 1)[0].trim();
+  const assessment = d.results.findLast(
+    (r) => !r.info.impact_from && r.info.rows.some((row) => row.topic === t.id),
+  );
   const omitTitle = heading.toLowerCase() === t.title.trim().toLowerCase();
   let parts = [omitTitle ? body.slice(heading.length).trimStart() : body];
   for (let term of terms)
@@ -405,6 +409,11 @@ export function Study({ tutor = false }) {
             <div hidden={personal} className="topic-slot">
               <h3>{t.title}</h3>
               <p>{t.next}</p>
+              {assessment && !selected && (
+                <button onClick={() => go("quiz?result=" + assessment.id)}>
+                  {assessment.info.impact?.after ? "View learning impact" : "Review assessment"}
+                </button>
+              )}
               {selected && (
                 <section className="message" key={selected.id}>
                   <div className="row spread">
@@ -538,36 +547,20 @@ export function Study({ tutor = false }) {
 export function Glossary() {
   let { d, go, act, run, M } = useApp(),
     [q, Q] = useState(""),
-    [letter, L] = useState(""),
     [filter, F] = useState("All"),
     [selected, S] = useState(),
-    [show, H] = useState(false);
-  let vocab = (a) => d.vocabulary.find((v) => v.term === a.id)?.info || {},
-    items = d.terms
-      .filter(
-        (a) =>
-          a.word.toLowerCase().includes(q.toLowerCase()) &&
-          (!letter ||
-            a.word.trim().toLowerCase().startsWith(letter.toLowerCase())) &&
-          (filter === "All" ||
-            (filter === "Weak" && vocab(a).views >= 2 && !vocab(a).Mastered) ||
-            vocab(a)[filter]),
-      )
-      .sort((a, b) => a.word.localeCompare(b.word)),
-      // Deduplicate: keep first occurrence of each word (case-insensitive)
-      const lowerSet = new Set();
-      items = items.filter((x) => {
-        const lower = x.word.toLowerCase();
-        if (lowerSet.has(lower)) {
-          return false;
-        }
-        lowerSet.add(lower);
-        return true;
-      }),
-    a = items.find((x) => x.id === selected) || items[0];
-  const definition = show && a && (
+    [flipped, flip] = useState();
+  const index = useMemo(() => glossaryIndex(d), [d]);
+  const items = findTerms(index, q, filter);
+  const a = items.find((x) => x.key === selected) || items[0];
+  const heading = q.trim() ? "Search results" : filter === "All" ? "Key terms" : filter + " terms";
+  function resetSelection() {
+    S(undefined);
+    flip(undefined);
+  }
+  const definition = a && flipped === a.key && (
     d.pages.find((p) => p.num === a.page)?.body.split(/[.\n]/)
-      .find((line) => line.includes(a.word)) || "Review the original page."
+      .find((line) => line.toLowerCase().includes(a.word.toLowerCase())) || "Review the original page."
   );
   let save = (x, b) => run(() => act("vocab", { term: x.id, ...b }));
   return (
@@ -578,66 +571,67 @@ export function Glossary() {
           <label>
             Search terms
             <input
+              type="search"
               aria-label="Search glossary"
-              placeholder="Search terms"
+              placeholder="Search all terms"
               value={q}
-              onChange={(e) => Q(e.target.value)}
+              onChange={(e) => {
+                Q(e.target.value);
+                resetSelection();
+              }}
             />
           </label>
           <Select
             label="Vocabulary"
             options={["All", "Saved", "Weak", "Mastered"]}
             value={filter}
-            set={F}
+            set={(value) => {
+              F(value);
+              resetSelection();
+            }}
           />
         </div>
       </div>
-      <div className="chip-row">
-        {[...new Set(d.terms.map((x) => x.word.toLowerCase()))]
-          .sort()
-          .map((l) => (
-            <button
-              className={letter === l ? "active" : ""}
-              key={l}
-              onClick={() => L(letter === l ? "" : l)}
-            >
-              {l}
-            </button>
-          ))}
-      </div>
       {a ? (
-        <div className="pair">
-          <article>
-            <div className="chip-row">
+        <div className="glossary-layout">
+          <section aria-label={heading}>
+            <div className="row spread" aria-live="polite">
+              <h3>{heading}</h3>
+              <small>{items.length} of {index.all.length}</small>
+            </div>
+            <div className="glossary-list" key={q + filter}>
               {items.map((x) => (
                 <button
                   className={x === a ? "active" : ""}
-                  key={x.id}
+                  key={x.key}
+                  aria-pressed={x === a}
                   onClick={() => {
-                    S(x.id);
-                    H(false);
+                    S(x.key);
+                    flip(undefined);
                     save(x, {});
                   }}
                 >
-                  {x.word.toLowerCase()}
-                  {vocab(x).Mastered ? " ✓" : ""}
+                  <span>{x.word}{x.info.Mastered ? " ✓" : ""}</span>
+                  <small>p. {x.page}</small>
                 </button>
               ))}
             </div>
-          </article>
-          <article className="yellow">
+          </section>
+          <article className="glossary-card">
             <small>Flashcard</small>
             <h2>{a.word}</h2>
             <div className="row">
               <Read text={definition || a.word} />
-              <button onClick={() => H(!show)}>Flip card</button>
+              <button aria-pressed={!!definition} onClick={() => flip(definition ? undefined : a.key)}>
+                Flip card
+              </button>
               <Source n={a.page} />
             </div>
             {definition && <p>{definition}</p>}
             <div className="row">
               {["Saved", "Mastered"].map((k) => (
-                <button key={k} onClick={() => save(a, { [k]: !vocab(a)[k] })}>
-                  {vocab(a)[k] ? "✓ " : ""}
+                <button key={k} aria-pressed={!!a.info[k]} onClick={() => save(a, { [k]: !a.info[k] })}>
+                  {a.info[k] ? "✓ " : ""}
                   {k}
                 </button>
               ))}
@@ -677,7 +671,11 @@ export function Glossary() {
           </article>
         </div>
       ) : (
-        <p>No matching terms.</p>
+        <p role="status">
+          {q.trim() || filter !== "All"
+            ? "No matching terms. Try another word or change the vocabulary filter."
+            : "No key terms found. Try searching the glossary."}
+        </p>
       )}
     </>
   );

@@ -25,6 +25,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
+import { Bilingual, translationFor } from "./Bilingual";
 import { WorkspaceLogo } from "./Public";
 
 // Keep the route and spoken label first. The extra terms are finder aliases.
@@ -137,7 +138,7 @@ export function Sidebar({ page, open, close, logout, compact }) {
                     setCollapsed({ ...collapsed, [group]: expanded });
                 }}
               >
-                {group}
+                <Bilingual en={group} />
                 {expanded ? <ChevronDown /> : <ChevronRight />}
               </button>
               <div id={"group-" + group} hidden={!expanded}>
@@ -149,7 +150,7 @@ export function Sidebar({ page, open, close, logout, compact }) {
                     onClick={compact ? dismiss : undefined}
                   >
                     <Icon />
-                    {label}
+                    <Bilingual en={label} />
                   </Link>
                 ))}
               </div>
@@ -159,7 +160,7 @@ export function Sidebar({ page, open, close, logout, compact }) {
       </nav>
       <button className="sign-out" onClick={logout}>
         <LogOut />
-        Sign out
+        <Bilingual en="Sign out" />
       </button>
     </aside>
   );
@@ -188,7 +189,9 @@ export function ToolFinder() {
   const [index, setIndex] = useState(0);
   const words = query.trim().toLowerCase().split(/\s+/);
   const results = destinations.filter(([id, label, , , aliases]) => {
-    const text = [id, label, aliases].join(" ").toLowerCase();
+    const text = [id, label, aliases, translationFor(label)]
+      .join(" ")
+      .toLowerCase();
     return words.every((word) => text.includes(word));
   });
   function show() {
@@ -282,7 +285,7 @@ export function ToolFinder() {
               onClick={() => choose(id)}
             >
               <Icon />
-              {label}
+              <Bilingual en={label} />
               <small>{group}</small>
             </li>
           ))}

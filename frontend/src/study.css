@@ -581,3 +581,87 @@
     text-align: center;
   }
 }
+.short-notes {
+  max-width: 52rem;
+}
+.short-notes .row {
+  align-items: flex-end;
+}
+.short-notes label {
+  margin: 0;
+}
+.short-notes ol {
+  list-style: decimal;
+  padding-inline-start: 1.6rem;
+}
+.short-notes li {
+  padding-block: 0.65rem;
+  border-bottom: 1px solid var(--border);
+}
+.short-notes li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+.short-notes li a {
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--accent-hover);
+}
+.short-notes textarea {
+  width: 100%;
+  vertical-align: top;
+}
+.glossary-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+.glossary-layout h3 {
+  margin: 0;
+}
+.glossary-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.4rem -0.4rem 0;
+  padding: 0.4rem;
+  max-height: min(30rem, 60dvh);
+  overflow-y: auto;
+}
+.glossary-list button {
+  justify-content: space-between;
+  text-align: left;
+  border-color: transparent;
+  background: transparent;
+  min-height: 2.8rem;
+  line-height: 1.35;
+}
+.glossary-list small {
+  white-space: nowrap;
+  flex: none;
+  font-weight: 400;
+}
+.glossary-card {
+  margin: 0;
+  padding: clamp(1rem, 2vw, 1.6rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+.glossary-card h2 {
+  margin-block: 0.2rem 1rem;
+}
+.glossary-card .row:last-child {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+@media (width < 900px) {
+  .glossary-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .glossary-list {
+    max-height: min(12rem, 30dvh);
+  }
+}

@@ -14,6 +14,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { useApp, api, Read, modes } from "./common";
+import { Bilingual, optionLabel, Choice } from "./Bilingual";
 export function WorkspaceLogo() {
   return (
     <Link className="logo" to="/">
@@ -250,7 +251,7 @@ export function Auth({ signup }) {
           onClick={access}
         >
           <Accessibility size={18} />
-          <span>Accessibility</span>
+          <Bilingual en="Accessibility" />
         </button>
       </header>
       <div className="account-split">
@@ -263,10 +264,18 @@ export function Auth({ signup }) {
               <Languages size={15} />
               VidyaBridge AI
             </span>
-            <h2>Understand in Kannada. Excel in English.</h2>
+            <h2>
+              <Bilingual
+                variant="hero"
+                en="Understand in Kannada. Excel in English."
+                kn="ಕನ್ನಡದಲ್ಲಿ ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ. ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಸಾಧಿಸಿ."
+              />
+            </h2>
             <p className="account-lead">
-              Turn dense English textbooks into terminology-locked, code-mixed
-              micro-units.
+              <Bilingual
+                en="Turn dense English textbooks into terminology-locked, code-mixed micro-units."
+                kn="ತಾಂತ್ರಿಕ ಪದಗಳನ್ನು ಉಳಿಸಿಕೊಂಡು ಇಂಗ್ಲಿಷ್ ಪಠ್ಯವನ್ನು ಚಿಕ್ಕ ದ್ವಿಭಾಷಾ ಪಾಠಗಳಲ್ಲಿ ಕಲಿಯಿರಿ."
+              />
             </p>
             <ul className="account-features">
               <li>
@@ -274,11 +283,16 @@ export function Auth({ signup }) {
                   <Lock size={16} />
                 </span>
                 <div>
-                  <strong>Term-Locked Explanations</strong>
-                  <span>
-                    Core English technical terms stay intact inside natural
-                    Kannada intuition.
-                  </span>
+                  <Bilingual
+                    en={
+                      <>
+                        <strong>Term-Locked Explanations</strong>Core English
+                        technical terms stay intact inside natural Kannada
+                        intuition.
+                      </>
+                    }
+                    kn="ಇಂಗ್ಲಿಷ್‌ನ ತಾಂತ್ರಿಕ ಪದಗಳನ್ನು ಕನ್ನಡ ವಿವರಣೆಯೊಂದಿಗೆ ಕಲಿಯಿರಿ."
+                  />
                 </div>
               </li>
               <li>
@@ -286,10 +300,15 @@ export function Auth({ signup }) {
                   <Layers size={16} />
                 </span>
                 <div>
-                  <strong>Diagram- &amp; Slide-Aware</strong>
-                  <span>
-                    Visuals and equations stay anchored beside every concept.
-                  </span>
+                  <Bilingual
+                    en={
+                      <>
+                        <strong>Diagram- &amp; Slide-Aware</strong>Visuals and
+                        equations stay anchored beside every concept.
+                      </>
+                    }
+                    kn="ನಿಮ್ಮ ಟಿಪ್ಪಣಿಗಳ ಜೊತೆಗೆ ಚಿತ್ರಗಳು ಮತ್ತು ಸಮೀಕರಣಗಳನ್ನು ನೋಡಿ."
+                  />
                 </div>
               </li>
               <li>
@@ -297,11 +316,15 @@ export function Auth({ signup }) {
                   <Mic size={16} />
                 </span>
                 <div>
-                  <strong>Exam Coach &amp; Voice</strong>
-                  <span>
-                    Dictate in Kannada or English and refine into exam-ready
-                    answers.
-                  </span>
+                  <Bilingual
+                    en={
+                      <>
+                        <strong>Exam Coach &amp; Voice</strong>Dictate in
+                        Kannada or English and refine into exam-ready answers.
+                      </>
+                    }
+                    kn="ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಉತ್ತರಗಳನ್ನು ಹೇಳಿ ಅಭ್ಯಾಸ ಮಾಡಿ."
+                  />
                 </div>
               </li>
             </ul>
@@ -327,17 +350,27 @@ export function Auth({ signup }) {
           >
             <div className="account-card-head">
               <h1 id="account-heading">
-                {signup ? "Create your account" : "Sign in"}
+                <Bilingual en={signup ? "Create your account" : "Sign in"} />
               </h1>
               <p className="account-subtext">
-                {signup
-                  ? "Start learning in Kannada + English in under a minute."
-                  : "Welcome back—pick up where you left off."}
+                {signup ? (
+                  <Bilingual
+                    en="Start learning in Kannada + English in under a minute."
+                    kn="ಒಂದು ನಿಮಿಷದೊಳಗೆ ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಕಲಿಯಲು ಆರಂಭಿಸಿ."
+                  />
+                ) : (
+                  <Bilingual
+                    en="Welcome back—pick up where you left off."
+                    kn="ಮತ್ತೆ ಸ್ವಾಗತ. ನೀವು ನಿಲ್ಲಿಸಿದಲ್ಲಿಂದ ಕಲಿಕೆ ಮುಂದುವರಿಸಿ."
+                  />
+                )}
               </p>
             </div>
             {signup && (
               <div className="account-field">
-                <label htmlFor="account-name">Full name</label>
+                <label htmlFor="account-name">
+                  <Bilingual en="Full name" />
+                </label>
                 <input
                   id="account-name"
                   required
@@ -348,7 +381,9 @@ export function Auth({ signup }) {
               </div>
             )}
             <div className="account-field">
-              <label htmlFor="account-email">Email address</label>
+              <label htmlFor="account-email">
+                <Bilingual en="Email address" />
+              </label>
               <input
                 id="account-email"
                 required
@@ -360,16 +395,22 @@ export function Auth({ signup }) {
             </div>
             <div className="account-field">
               <div className="password-label">
-                <label htmlFor="account-password">Password</label>
+                <label htmlFor="account-password">
+                  <Bilingual en="Password" />
+                </label>
                 <button
                   type="button"
                   className="password-toggle"
-                  aria-label={show ? "Hide password" : "Show password"}
+                  aria-label={
+                    show
+                      ? "Hide password (ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ)"
+                      : "Show password (ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ)"
+                  }
                   aria-controls="account-password"
                   onClick={() => toggle(!show)}
                 >
                   {show ? <EyeOff size={15} /> : <Eye size={15} />}
-                  <span>{show ? "Hide" : "Show"}</span>
+                  {show ? "Hide" : "Show"}
                 </button>
               </div>
               <input
@@ -382,22 +423,38 @@ export function Auth({ signup }) {
                 autoComplete={signup ? "new-password" : "current-password"}
                 aria-describedby={signup ? "password-hint" : undefined}
               />
-              {signup && <p id="password-hint">Use at least 8 characters.</p>}
+              {signup && (
+                <p id="password-hint">
+                  <Bilingual en="Use at least 8 characters." />
+                </p>
+              )}
             </div>
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p role="alert">
+                <Bilingual en={error} />
+              </p>
+            )}
             <button type="submit" disabled={submitting} className="primary">
-              {submitting
-                ? signup
-                  ? "Creating account…"
-                  : "Signing in…"
-                : signup
-                  ? "Create account"
-                  : "Sign in"}
+              <Bilingual
+                en={
+                  submitting
+                    ? signup
+                      ? "Creating account…"
+                      : "Signing in…"
+                    : signup
+                      ? "Create account"
+                      : "Sign in"
+                }
+              />
             </button>
             <p className="account-switch">
-              {signup ? "Already have an account?" : "Don’t have an account?"}{" "}
+              <Bilingual
+                en={
+                  signup ? "Already have an account?" : "Don’t have an account?"
+                }
+              />
               <Link to={signup ? "/signin" : "/signup"}>
-                {signup ? "Sign in" : "Create an account"}
+                <Bilingual en={signup ? "Sign in" : "Create an account"} />
               </Link>
             </p>
           </form>
@@ -416,7 +473,10 @@ export function Controls() {
         ["speed", "Reading speed", 0.5, 2, 0.1, 1],
       ].map(([k, n, min, max, step, v]) => (
         <label key={k}>
-          {n} · {prefs[k] || v}
+          <span className="row spread">
+            <Bilingual en={n} />
+            <output>{prefs[k] || v}</output>
+          </span>
           <input
             type="range"
             {...{ min, max, step }}
@@ -431,7 +491,7 @@ export function Controls() {
           checked={!!prefs.high}
           onChange={(e) => change({ ...prefs, high: e.target.checked })}
         />{" "}
-        High contrast
+        <Bilingual en="High contrast" />
       </label>
       <label>
         <input
@@ -439,49 +499,105 @@ export function Controls() {
           checked={!!prefs.deviceVoice}
           onChange={(e) => change({ ...prefs, deviceVoice: e.target.checked })}
         />
-        Prefer my device’s voice for Read aloud
+        <Bilingual en="Prefer my device’s voice for Read aloud" />
       </label>
-      <Read text="Your reading preferences apply across the workspace." />
+      <label>
+        <input
+          type="checkbox"
+          checked={!!prefs.reduceMotion}
+          onChange={(e) => change({ ...prefs, reduceMotion: e.target.checked })}
+        />
+        <Bilingual en="Reduce motion" />
+      </label>
+      <Read
+        bilingual
+        text="Your reading preferences apply across the workspace."
+      />
     </div>
+  );
+}
+const pages = [
+  "Education",
+  "Learning preferences",
+  "Accessibility",
+  "Your goals",
+  "Your learning profile",
+];
+export const fields = [
+  ["name", "Education level", "Degree or course", "Semester or year"],
+  [
+    "Previous medium",
+    "English proficiency",
+    "Explanation style",
+    "Interaction",
+  ],
+  ["Vision (optional)"],
+  ["Learning goal"],
+];
+const options = {
+  "Previous medium": ["Kannada", "English", "Other"],
+  "English proficiency": ["Beginner", "Intermediate", "Advanced"],
+  "Explanation style": ["Examples", "Step by step", "Visual"],
+  Interaction: ["Text", "Audio"],
+  "Vision (optional)": [
+    "Prefer not to say",
+    "No visual impairment",
+    "Low vision",
+    "Blind",
+  ],
+  "Semester or year": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "Other"],
+  "Education level": [
+    "High School",
+    "Diploma",
+    "Undergraduate",
+    "Graduate",
+    "Other",
+  ],
+  "Degree or course": [
+    "Computer Science",
+    "Mathematics",
+    "Physics",
+    "Engineering",
+    "Other",
+  ],
+};
+
+export function ProfileField({ k, p, set }) {
+  return (
+    <label key={k}>
+      <Bilingual en={k === "name" ? "Name" : k} />
+      {options[k] ? (
+        <>
+          <Choice
+            value={p[k] || ""}
+            set={(value) => set({ ...p, [k]: value })}
+            options={["", ...options[k]]}
+          />
+          {p[k] === "Other" && (
+            <input
+              className="other-input"
+              aria-label={optionLabel("Other")}
+              placeholder="Please specify"
+              value={p[k + "_custom"] || ""}
+              onChange={(e) => set({ ...p, [k + "_custom"]: e.target.value })}
+            />
+          )}
+        </>
+      ) : (
+        <input
+          maxLength={k === "name" ? 90 : undefined}
+          required={k === "name"}
+          value={p[k] || ""}
+          onChange={(e) => set({ ...p, [k]: e.target.value })}
+        />
+      )}
+    </label>
   );
 }
 export function Profile({ wizard = false }) {
   let { user, nav, prefs, refresh, run } = useApp(),
     [i, step] = useState(0),
     [p, set] = useState({ name: user.name, ...user.profile });
-  let pages = [
-    "Education",
-    "Learning preferences",
-    "Accessibility",
-    "Your goals",
-    "Your learning profile",
-  ];
-  let fields = [
-    ["name", "Education level", "Degree or course", "Semester or year"],
-    [
-      "Previous medium",
-      "English proficiency",
-      "Explanation style",
-      "Interaction",
-    ],
-    ["Vision (optional)"],
-    ["Learning goal"],
-  ];
-  let options = {
-    "Previous medium": ["Kannada", "English", "Other"],
-    "English proficiency": ["Beginner", "Intermediate", "Advanced"],
-    "Explanation style": ["Examples", "Step by step", "Visual"],
-    Interaction: ["Text", "Audio"],
-    "Vision (optional)": [
-      "Prefer not to say",
-      "No visual impairment",
-      "Low vision",
-      "Blind",
-    ],
-    "Semester or year": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "Other"],
-    "Education level": ["High School", "Diploma", "Undergraduate", "Graduate", "Other"],
-    "Degree or course": ["Computer Science", "Mathematics", "Physics", "Engineering", "Other"],
-  };
   return (
     <div className="split">
       <div className="poster">
@@ -489,57 +605,51 @@ export function Profile({ wizard = false }) {
         {wizard && <progress max="5" value={i + 1} />}
       </div>
       <div className="stack">
-        {wizard && <small>Step {i + 1} of 5</small>}
-        <h2>{wizard ? pages[i] : "Personal details"}</h2>
+        {wizard && (
+          <small>
+            <Bilingual
+              en={"Step " + (i + 1) + " of 5"}
+              kn={"ಹಂತ " + (i + 1) + " / 5"}
+            />
+          </small>
+        )}
+        <h2>
+          <Bilingual en={wizard ? pages[i] : "Personal details"} />
+        </h2>
         {(wizard ? fields[i] || [] : fields.flat()).map((k) => (
-          <label key={k}>
-            {k === "name" ? "Name" : k}
-            {options[k] ? (
-              <>
-                <select
-                  value={p[k] || ""}
-                  onChange={(e) => set({ ...p, [k]: e.target.value })}
-                >
-                  <option value="">Choose or skip</option>
-                  {options[k].map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
-                </select>
-                {p[k] === "Other" && (
-                  <input
-                    className="other-input"
-                    value={p[k + "_custom"] || ""}
-                    onChange={(e) => set({ ...p, [k + "_custom"]: e.target.value })} />
-                )}
-              </>
-            ) : (
-              <input
-                value={p[k] || ""}
-                onChange={(e) => set({ ...p, [k]: e.target.value })} />
-            )}
-          </label>
+          <ProfileField key={k} k={k} p={p} set={set} />
         ))}
         {wizard && i === 2 && <Controls />}
         {i === 4 &&
           Object.entries(p)
-            .filter(([k]) => k !== "done")
+            .filter(([k]) => k !== "done" && !k.endsWith("_custom"))
             .map(([k, v]) => (
               <p key={k}>
-                {k === "name" ? "Name" : k} ·{" "}
+                <Bilingual en={k === "name" ? "Name" : k} /> ·{" "}
                 <span
                   style={
                     k === "name" ? { textTransform: "capitalize" } : undefined
                   }
                 >
-                  {v}
+                  {v === "Other" && p[k + "_custom"] ? (
+                    p[k + "_custom"]
+                  ) : options[k] ? (
+                    <Bilingual en={v} />
+                  ) : (
+                    v
+                  )}
                 </span>
               </p>
             ))}
         <div className="row">
-          {i > 0 && <button onClick={() => step(i - 1)}>Back</button>}
+          {i > 0 && (
+            <button onClick={() => step(i - 1)}>
+              <Bilingual en="Back" />
+            </button>
+          )}
           {wizard && i < 4 ? (
             <button className="primary" onClick={() => step(i + 1)}>
-              Continue <ArrowRight />
+              <Bilingual en="Continue" /> <ArrowRight />
             </button>
           ) : (
             <button
@@ -556,7 +666,7 @@ export function Profile({ wizard = false }) {
                 })
               }
             >
-              Save and continue
+              <Bilingual en="Save and continue" />
             </button>
           )}
         </div>

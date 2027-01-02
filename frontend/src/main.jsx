@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  BrowserRouter,
+  createBrowserRouter,
+  RouterProvider,
   Link,
   Navigate,
   useLocation,
@@ -21,11 +22,16 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/newsreader";
 import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
-import "@fontsource/noto-sans-kannada";
+import "@fontsource/noto-sans-kannada/400.css";
+import "@fontsource/noto-sans-kannada/500.css";
+import "@fontsource/noto-sans-kannada/600.css";
+import { ProfileHub, Preferences, Settings } from "./ProfileHub";
+import { Bilingual } from "./Bilingual";
 import "./styles.css";
 import "./study.css";
 import "./progress.css";
 import "./account.css";
+import "./profile.css";
 const narrow = window.matchMedia("(width < 900px)");
 function App() {
   let nav = useNavigate(),
@@ -86,20 +92,21 @@ function App() {
     } catch {
       D(null);
     }
+    if (!user) {
+      M(u.access.language || "Simple English");
+      P(u.access);
+    }
     U(u);
     return u;
   }
   useEffect(() => {
-    refresh()
-      .then((u) => {
-        if (u.access.size || Object.keys(u.access).length) P(u.access);
-      })
-      .catch(() => U(null));
+    refresh().catch(() => U(null));
   }, []);
   useEffect(() => {
     document.documentElement.style.fontSize = (prefs.size || 16) + "px";
     document.body.style.lineHeight = prefs.space || 1.65;
     document.body.className = prefs.high ? "high" : "";
+    document.body.classList.toggle("reduce-motion", !!prefs.reduceMotion);
     document.body.dataset.speed = prefs.speed || 1;
     document.body.dataset.deviceVoice = String(!!prefs.deviceVoice);
     localStorage.prefs = JSON.stringify(prefs);
@@ -152,6 +159,17 @@ function App() {
     if (reload && action === "teach") {
       D((doc) => doc?.id === d.id
         ? { ...doc, current: x.topic, messages: [...doc.messages, x] }
+        : doc);
+    } else if (reload && action === "impact") {
+      // Opening a review only changes the link on the original attempt. Avoid
+      // fetching the entire document (including every page) a second time.
+      if (x?.link) D((doc) => doc?.id === d.id
+        ? {
+            ...doc,
+            results: doc.results.map((r) => r.id === x.baseline
+              ? { ...r, info: { ...r.info, impact: x.link } }
+              : r),
+          }
         : doc);
     } else if (reload) await load(d.id);
     if (["teach", "gap", "revision"].includes(action)) setTutorMessage(x.id);
@@ -252,6 +270,7 @@ function App() {
       M,
       notify: E,
     };
+  const signOut = useRef();
   let logout = () =>
     run(async () => {
       await api("logout", {});
@@ -267,43 +286,12 @@ function App() {
     dashboard: <Home />,
     library: <Home library />,
     upload: <Upload />,
-    profile: <Profile />,
-    accessibility: (
-      <article>
-        <Controls />
-        <button
-          className="primary"
-          onClick={() =>
-            run(async () => {
-              await api("profile", { access: prefs });
-              go("dashboard");
-            })
-          }
-        >
-          Save preferences
-        </button>
-      </article>
-    ),
-    settings: (
-      <article>
-        <h2>Learning memory</h2>
-        <p>{user?.email}</p>
-        <p>
-          Clear conversation history, results, vocabulary and activity for the
-          selected material. Personal chat is separate. Use Clear chat in Study
-          space to erase it across all materials.
-        </p>
-        <div className="row">
-          {d && (
-            <button onClick={() => setClearModal(true)}>
-              Clear learning history
-            </button>
-          )}
-          <button onClick={logout}>Sign out</button>
-        </div>
-      </article>
-    ),
+    profile: <ProfileHub />,
+    accessibility: <Preferences />,
+    settings: <Settings />,
   };
+  ctx.requestLogout = () => signOut.current.showModal();
+  ctx.requestClear = () => setClearModal(true);
   let tools = {
     overview: <Overview />,
     study: <Study />,
@@ -338,7 +326,7 @@ function App() {
         <main id="main" className="wrap">
           <header>
             <WorkspaceLogo />
-            <button onClick={access}>Accessibility</button>
+            <button onClick={access}><Bilingual en="Accessibility" /></button>
           </header>
           <Profile wizard />
         </main>
@@ -349,7 +337,7 @@ function App() {
             compact={compact}
             open={open}
             close={() => O(false)}
-            logout={logout}
+            logout={ctx.requestLogout}
           />
           <div className="body">
             <header className="topbar">
@@ -380,21 +368,14 @@ function App() {
             </header>
             <motion.main
               key={page + "-" + (d?.id || 0)}
-              initial={{ opacity: 0, y: 6 }}
+              initial={prefs.reduceMotion ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               id="main"
               tabIndex={-1}
               aria-label={page ? title : "Dashboard"}
               className="workspace"
             >
-              {page && page !== "dashboard" && !tools[page] && <h2>{title}</h2>}
-              {page === "settings" && d && (
-                <div className="toolbar-card">
-                  <div className="toolbar-fields">
-                    <MaterialSelect />
-                  </div>
-                </div>
-              )}
+              {page && page !== "dashboard" && page !== "profile" && !tools[page] && <h2>{title}</h2>}
               {views[page] ||
                 (tools[page] ? (
                   page === "study" && (!t || !loc.search) ? (
@@ -422,12 +403,21 @@ function App() {
           )}
         </div>
       )}
+      <dialog ref={signOut} aria-labelledby="signout-title">
+        <h2 id="signout-title"><Bilingual en="Sign out?" /></h2>
+        <div className="row">
+          <button onClick={() => signOut.current.close()}><Bilingual en="Cancel" /></button>
+          <button className="primary" onClick={() => { signOut.current.close(); logout(); }}>
+            <Bilingual en="Sign out" />
+          </button>
+        </div>
+      </dialog>
       <dialog ref={modal} aria-label="Accessibility">
         <button onClick={() => modal.current.close()}>
           <X />
           Close
         </button>
-        <h2>Accessibility</h2>
+        <h2><Bilingual en="Accessibility" /></h2>
         <Controls />
         <button onClick={stopReading}>Stop all reading</button>
       </dialog>
@@ -474,10 +464,9 @@ function App() {
     </Context.Provider>
   );
 }
-createRoot(document.getElementById("root")).render(
-  <BrowserRouter>
-    <MotionConfig reducedMotion="user">
-      <App />
-    </MotionConfig>
-  </BrowserRouter>,
-);
+// A data router lets the profile form guard links, browser Back and the tool finder.
+const router = createBrowserRouter([{
+  path: "*",
+  element: <MotionConfig reducedMotion="user"><App /></MotionConfig>,
+}]);
+createRoot(document.getElementById("root")).render(<RouterProvider router={router} />);

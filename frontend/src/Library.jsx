@@ -513,24 +513,25 @@ export function Home({ library }) {
       {d?.saved?.length > 0 && (
         <article>
           <h3>Saved in {d.title}</h3>
-          {d.saved.map((a) => (
-            <button
-              key={a.id}
-              onClick={() =>
-                go(
-                  a.info.message ? "tutor" : a.info.video ? "videos" : "study",
-                  d.concepts.find((c) => c.id === a.topic),
-                )
-              }
-            >
-              {a.info.message
-                ? "Explanation"
-                : a.info.video
-                  ? "Video"
-                  : "Page " + a.info.page}{" "}
-              · {d.concepts.find((c) => c.id === a.topic)?.title}
-            </button>
-          ))}
+          {d.saved.map((a) => {
+            const topic = d.concepts.find((c) => c.id === a.topic);
+            if (a.info.kind === "short-notes") {
+              return (
+                <button key={a.id} onClick={() => go("revision?notes=" + a.id)}>
+                  Short notes · {a.info.scope === "Document" ? "Whole document" : topic?.title}
+                </button>
+              );
+            }
+            return (
+              <button
+                key={a.id}
+                onClick={() => go(a.info.message ? "tutor" : a.info.video ? "videos" : "study", topic)}
+              >
+                {a.info.message ? "Explanation" : a.info.video ? "Video" : "Page " + a.info.page}
+                {" · "}{topic?.title}
+              </button>
+            );
+          })}
         </article>
       )}
       {!library && t && (

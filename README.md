@@ -71,7 +71,21 @@ When a Gemini key is configured, personal chat defaults to Gemini + ML. Sending 
 
 **AI tutor** answers a specific question using general subject knowledge and separates evidence from the selected notes. Its **History** button opens previous questions for the current topic. Select an answer to ask a follow-up.
 
-**Assessments** requests the quiz in one Gemini call. If generation fails, the app tries English keyword practice and shows a notice. You can also start keyword practice directly. For a cover page or diagram with little text, choose Document coverage to draw from other pages.
+**Assessments** offers a Gemini diagnostic and a local keyword assessment. Choose **Start local assessment** to keep the entire test and review cycle local. When Gemini isn't configured, **Start assessment** already uses local practice. If a diagnostic fails, the app tries keyword practice and shows a notice. For a cover page or diagram with little text, choose Document coverage to draw from other pages.
+
+### Profile and preferences
+
+Open **Profile** to see activity for the selected study material. The streak counts consecutive local calendar days ending today with a recorded lesson visit, tutor message, assessment or saved short notes. Topic coverage counts assessed topics. The profile completion bar counts filled profile fields, excluding the optional vision question. The Progress, Accessibility and Settings tabs use the same data and controls as their sidebar pages. Save preferences to carry them across sessions. The [English and Kannada labels](KANNADA.md) are listed for review.
+
+### Glossary and revision
+
+The glossary starts with up to eight key terms. Search includes the other indexed terms, with capitalization, spacing and common plural variants grouped together. **Revision → Make short notes** creates an editable draft for a topic or a whole document. A local text model selects passages and prioritizes areas of lower estimated mastery when there are assessment results. With Gemini enabled, selected passages, topic titles, estimated mastery and missed question counts for those pages are sent to Gemini to prepare points. Turn off **Use Gemini** for local extraction. Local points are also used if Gemini is unavailable or cites an unknown page. **Save notes** stores the edited points in the signed-in student's material.
+
+### Learning impact
+
+After submitting an assessment, choose **Review with local tutor**. The completed score becomes the baseline. The local tutor prioritises missed topics and lower Bayesian knowledge tracing estimates. Character-level TF-IDF ranks passages from the corresponding pages. **Test my improvement** starts an untimed follow-up with the same number of items per topic. The app creates new fill-in-the-blank questions and multiple-choice options from the uploaded text. Kannada instructions are available, and passages retain their original language. If a full matching set is impossible, the review remains available and identifies pages needing more text. No partial comparison is recorded.
+
+Answers and review position are saved to the student's document. Resume in **Assessments** or **Progress and analytics**. Completed comparisons show scores, percentage-point changes and correct answers per topic. Personal chat can answer “Show my learning impact” locally. The review, follow-up and comparison do not call Gemini. Scores measure performance on those questions. A diagnostic and a local recall quiz can differ in difficulty, and a score change alone cannot establish that tutoring caused it.
 
 ## Demonstration
 

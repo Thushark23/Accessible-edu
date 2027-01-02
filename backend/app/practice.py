@@ -2,36 +2,21 @@ import logging, random, re, os, httpx
 from .db import *
 from .agents import ask, key, HTTPException, rank
 from .ml import trace
+from .impact import build_review, make_item, question_pool
 
 log = logging.getLogger(__name__)
 
 
-_META_LINE_RE = re.compile(
-    r"\b(?:module|chapter|unit|section|slide|page)\s*(?:\d+|number|no\.?|#)\b|\btable\s+of\s+contents\b",
-    re.I,
-)
-
-
-def keyword_items(targets, pages, count):
+def keyword_items(targets, pages, count, mode="Simple English"):
     """Build distinct blanks in coverage order, skipping sparse pages."""
     candidates = {}
     for topic in targets:
         if topic.page in candidates:
             continue
-        lines = [
-            line.strip() for line in re.split(r"[.!?\n]", pages[topic.page])
-            if len(line.strip()) >= 20 and not _META_LINE_RE.search(line)
-        ]
-        pool = [
-            (line, word)
-            for line in lines
-            for word in set(re.findall(r"\b[a-zA-Z]{4,}\b|\b[A-Z]{2,3}\b", line))
-            if word.lower() not in {"this", "that", "with", "from", "into", "have", "which", "their"}
-        ]
+        lines, words, pool = question_pool(pages[topic.page])
         random.shuffle(pool)
-        words = {w.casefold(): w for _, w in pool}
         if len(words) >= 4:
-            candidates[topic.page] = (pool, words)
+            candidates[topic.page] = (lines, pool, words)
 
     seen, pairs = set(), []
     while len(pairs) < count:
@@ -39,19 +24,13 @@ def keyword_items(targets, pages, count):
         for topic in targets:
             if topic.page not in candidates:
                 continue
-            pool, words = candidates[topic.page]
+            lines, pool, words = candidates[topic.page]
             while pool:
-                line, word = pool.pop()
-                question = re.sub(r"\b" + re.escape(word) + r"\b", "____", line)
+                line, word, question = pool.pop()
                 if question in seen:
                     continue
                 seen.add(question)
-                options = random.sample([v for k, v in words.items() if k != word.casefold()], 3)
-                options.append(word)
-                random.shuffle(options)
-                pairs.append((topic, dict(
-                    question=question, options=options, correct=options.index(word), reason=line,
-                )))
+                pairs.append((topic, make_item(question, word, words, lines[line], mode)))
                 break
             if len(pairs) == count:
                 break
@@ -81,6 +60,10 @@ def diagnostic_items(s, targets, pages, count, settings):
 
 
 def quiz(s, d, t, b):
+    # Only the impact endpoint may link a follow-up to another result.
+    b = {k: v for k, v in b.items() if k in {
+        "scope", "kind", "reference", "mode", "count", "difficulty", "minutes", "local", "topic",
+    }}
     pool = s.query(Topic).filter_by(doc=d.id).order_by(Topic.id).all()
     targets = (
         [t]
@@ -100,7 +83,7 @@ def quiz(s, d, t, b):
     # Prefer content over covers and section dividers, within the requested scope.
     substantial = [a for a in targets if len(pages[a.page].strip()) >= 80]
     pairs, notices = [], []
-    if key() and targets and not b.get("local"):
+    if not b.get("local") and targets and key():
         try:
             pairs = diagnostic_items(s, substantial or targets, pages, count, b)
         except HTTPException as exc:
@@ -115,11 +98,12 @@ def quiz(s, d, t, b):
             )
             notices.append("AI questions were unavailable. Using English keyword practice.")
     if not pairs:
-        pairs = keyword_items(targets, pages, count)
-        b = {**b, "mode": "Simple English", "local": True}
+        language = "Kannada" if not notices and b.get("mode") == "Kannada" else "Simple English"
+        pairs = keyword_items(targets, pages, count, language)
+        b = {**b, "mode": language, "local": True}
     if not pairs:
         raise HTTPException(
-            422, "Too little usable text in this selection. Choose Document coverage or material with more English text."
+            422, "Too little usable text in this selection. Choose Document coverage or material with more text."
         )
     if len(pairs) < count:
         notices.append(f"Only {len(pairs)} distinct questions could be made from this selection.")
@@ -129,13 +113,75 @@ def quiz(s, d, t, b):
     for a, x in pairs:
         row = add(s, Question, doc=d.id, topic=a.id, quiz=q.id, info=x)
         out.append(dict(id=row.id, question=x["question"], options=x["options"], page=a.page))
-    return dict(id=q.id, items=out, notice=" ".join(notices))
+    return dict(id=q.id, items=out, mode=b.get("mode"), notice=" ".join(notices))
+
+
+def impact(s, d, b):
+    """Make or reopen one local follow-up for a completed attempt in this document."""
+    if type(b.get("baseline")) is not int:
+        raise HTTPException(422, "Choose a completed assessment.")
+    base = s.query(Result).filter_by(doc=d.id, id=b["baseline"]).with_for_update().first()
+    if not base or base.info.get("impact_from"):
+        raise HTTPException(404, "Original assessment unavailable.")
+    link = base.info.get("impact")
+    if link and link.get("after"):
+        raise HTTPException(409, "This comparison is complete. Open it in Progress.")
+    if not link:
+        original = s.query(Quiz).filter_by(doc=d.id, id=base.quiz).one()
+        mode = original.info.get("mode", "Simple English")
+        pages = {row["page"] for row in base.info["rows"]}
+        text = dict(s.query(Page.num, Page.body).filter_by(doc=d.id).filter(Page.num.in_(pages)).all())
+        review, pairs = build_review(base.info["rows"], text, mode)
+        if not pairs:
+            # Leave the original attempt unlinked. An empty follow-up cannot be
+            # graded and a partial one would distort the before/after score.
+            return dict(id=None, baseline=base.id, items=[], review=review, mode=mode)
+        q = add(s, Quiz, doc=d.id, topic=base.topic, info=dict(
+            local=True, mode=mode, impact_from=base.id, review=review,
+        ))
+        for topic, item in pairs:
+            add(s, Question, doc=d.id, topic=topic, quiz=q.id, info=item)
+        base.info = {**base.info, "impact": {"quiz": q.id, "diagnostic": not original.info.get("local")}}
+    else:
+        q = s.query(Quiz).filter_by(doc=d.id, id=link["quiz"]).one()
+    items = [
+        dict(id=item.id, question=item.info["question"], options=item.info["options"], page=page)
+        for item, page in s.query(Question, Topic.page).join(Topic, Topic.id == Question.topic)
+        .filter(Question.quiz == q.id, Question.doc == d.id).order_by(Question.id)
+    ]
+    return dict(id=q.id, baseline=base.id, items=items, review=q.info["review"],
+                mode=q.info["mode"], draft=q.info.get("draft"), link=base.info["impact"])
+
+
+def save_impact(s, d, b):
+    q = s.query(Quiz).filter_by(doc=d.id, id=b.get("id")).with_for_update().first()
+    if not q or not q.info.get("impact_from") or s.query(Result).filter_by(quiz=q.id).first():
+        raise HTTPException(409, "Follow-up unavailable or already submitted.")
+    ids = {str(i) for (i,) in s.query(Question.id).filter_by(quiz=q.id)}
+    answers, index = b.get("answers"), b.get("index")
+    review = b.get("review") is True
+    size = len(q.info["review"]) if review else len(ids)
+    if (type(index) is not int or not 0 <= index < size or not isinstance(answers, dict)
+            or any(k not in ids or type(v) is not int or v not in range(4) for k, v in answers.items())):
+        raise HTTPException(422, "Invalid follow-up answers.")
+    flags = b.get("flags", {})
+    if not isinstance(flags, dict) or not set(flags) <= set(map(str, range(len(ids)))):
+        raise HTTPException(422, "Invalid review markers.")
+    draft = dict(answers=answers, index=index, review=review, flags={k: True for k in flags if flags[k]})
+    q.info = {**q.info, "draft": draft}
+    return {"saved": True}
 
 
 def grade(s, d, b):
     q = s.query(Quiz).filter_by(doc=d.id, id=b["id"]).with_for_update().first()
     if not q or s.query(Result).filter_by(quiz=q.id).first():
         raise HTTPException(409, "Attempt unavailable or already graded.")
+    baseline = q.info.get("impact_from")
+    if baseline:
+        base = s.query(Result).filter_by(doc=d.id, id=baseline).with_for_update().one()
+        link = base.info.get("impact", {})
+        if link.get("quiz") != q.id or link.get("after"):
+            raise HTTPException(409, "This follow-up is no longer available.")
     rows = []
     for r in s.query(Question).filter_by(quiz=q.id).order_by(Question.id):
         a = b["answers"].get(str(r.id), -1)
@@ -155,8 +201,16 @@ def grade(s, d, b):
         rows.append(
             dict(**r.info, choice=a, ok=y, p=p, topic=t.id, title=t.title, page=t.page)
         )
-    result = dict(rows=rows, score=round(100 * sum(r["ok"] for r in rows) / len(rows)))
-    return dump(add(s, Result, doc=d.id, topic=q.topic, quiz=q.id, info=result))
+    result = dict(rows=rows, score=round(100 * sum(r["ok"] for r in rows) / len(rows)),
+                  local=bool(q.info.get("local")))
+    if baseline:
+        result["impact_from"] = baseline
+        result["before_score"] = base.info["score"]
+        q.info = {k: v for k, v in q.info.items() if k not in ("draft", "review")}
+    saved = add(s, Result, doc=d.id, topic=q.topic, quiz=q.id, info=result)
+    if baseline:
+        base.info = {**base.info, "impact": {**link, "after": saved.id}}
+    return dump(saved)
 
 
 def videos(s, d, t, b):

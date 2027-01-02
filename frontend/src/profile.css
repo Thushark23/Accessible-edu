@@ -1,0 +1,335 @@
+:lang(kn) {
+  font-family: "Noto Sans Kannada", sans-serif;
+  letter-spacing: normal;
+  line-height: 1.6;
+  font-size: max(13px, 1em);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bilingual {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.13em;
+  text-align: left;
+  max-width: 100%;
+  vertical-align: middle;
+  white-space: normal;
+}
+.bilingual > [lang="kn"] {
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.6;
+  font-size: max(13px, 0.85em);
+  letter-spacing: normal;
+}
+:is(h1, h2, h3, legend) .bilingual > [lang="kn"] {
+  font-weight: 500;
+}
+.bilingual.bilingual-hero > [lang="kn"] {
+  font-size: max(13px, 0.53em);
+  margin-top: 0.45em;
+}
+button:has(.bilingual),
+.btn:has(.bilingual) {
+  height: auto;
+  white-space: normal;
+}
+:is(button, .btn, .account-switch) .bilingual {
+  text-align: center;
+  align-items: center;
+}
+:is(.primary, .btn, .danger) .bilingual > [lang="kn"] {
+  color: inherit;
+}
+.account-page .account-switch {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+}
+.account-page .account-features .bilingual {
+  display: flex;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.account-page .account-access .bilingual {
+  line-height: 1.2;
+}
+.account-page .account-access {
+  border-radius: var(--control-radius);
+}
+.account-page header {
+  flex-wrap: wrap;
+  height: auto;
+}
+.account-page .account-card {
+  gap: 1rem;
+  width: min(100%, 460px);
+}
+.account-page .primary {
+  margin-top: 0;
+}
+.account-page .account-label,
+.account-page .password-label {
+  align-items: center;
+}
+.nav-group a .bilingual,
+.sign-out .bilingual {
+  line-height: 1.25;
+  align-items: flex-start;
+  text-align: left;
+}
+.nav-group a,
+.sign-out {
+  align-items: flex-start;
+  padding-block: 0.37rem;
+}
+.nav-group a svg,
+.sign-out svg {
+  margin-top: 0.14em;
+}
+.language-choice {
+  display: grid;
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--field);
+  border-radius: var(--control-radius);
+  padding: 0.52rem 0.8rem;
+  font-weight: 400;
+}
+.language-choice > span {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.language-choice select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.language-choice:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.profile-hub {
+  width: min(100%, 1100px);
+  margin: auto;
+}
+.hub-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(12rem, 0.65fr) auto;
+  gap: 1.4rem;
+  align-items: center;
+  padding-block: 1rem 1.75rem;
+}
+.hub-header :is(h1, p),
+.hub-row h2 {
+  margin: 0;
+}
+.hub-header h1 {
+  font-size: clamp(1.6rem, 2.3vw, 2rem);
+  letter-spacing: normal;
+}
+.hub-header p {
+  color: var(--muted);
+}
+.hub-avatar {
+  border-radius: 50%;
+  background: var(--profile);
+  color: var(--profile-text);
+  width: 3em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.6rem;
+}
+.hub-completion progress {
+  margin: 0.6rem 0 0;
+  width: 100%;
+}
+.hub-tabs,
+.hub-quick {
+  display: flex;
+  gap: clamp(0.7rem, 2vw, 1.6rem);
+  align-items: stretch;
+  border-block: 1px solid var(--border);
+}
+.hub-tabs {
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+  scroll-padding-inline: 8px;
+}
+.hub-tabs a,
+.hub-quick a {
+  flex: none;
+  justify-content: start;
+  padding: 0.85rem 0.28rem;
+  border-bottom: 3px solid transparent;
+}
+.hub-tabs a[aria-current] {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.hub-tabs a:focus-visible {
+  outline-offset: -3px;
+}
+.hub-quick {
+  margin-top: 2rem;
+  flex-wrap: wrap;
+  border-bottom: 0;
+}
+.hub-row,
+.hub-history li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.hub-row label {
+  width: min(100%, 21rem);
+  margin: 0;
+}
+.hub-history li {
+  border-bottom: 1px solid var(--border);
+  padding: 0.65rem 0;
+  margin: 0;
+}
+.hub-stats,
+.hub-form fieldset > div,
+.topic-insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.8rem;
+}
+.hub-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 1.3rem;
+  border-block: 1px solid var(--border);
+}
+.hub-stats strong {
+  display: block;
+  font-size: 1.65rem;
+  margin-top: 0.35rem;
+}
+.hub-form fieldset {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1.3rem;
+  min-width: 0;
+}
+.hub-form legend {
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding-bottom: 0.85rem;
+}
+.hub-form label {
+  margin: 0;
+}
+.hub-form .row {
+  background: var(--bg);
+  padding: 0.7rem 0;
+}
+.hub-preferences {
+  max-width: 42rem;
+  margin: 0;
+}
+.hub-preferences .row {
+  margin-block: 1rem;
+}
+.hub-preferences h2,
+.hub-preferences .hub-row {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+}
+.topic-insights li button {
+  margin-top: 0.4rem;
+  text-align: left;
+}
+@media (max-width: 1150px) {
+  .hub-header {
+    grid-template-columns: auto 1fr;
+  }
+  .hub-completion {
+    grid-column: 1 / -1;
+    max-width: 28rem;
+  }
+  .hub-header .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+@media (max-width: 740px) {
+  .hub-header,
+  .hub-form fieldset > div,
+  .hub-stats,
+  .topic-insights,
+  .hub-quick {
+    grid-template-columns: 1fr;
+  }
+  .hub-header {
+    gap: 0.8rem;
+  }
+  .hub-quick {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .hub-stats > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .hub-stats strong {
+    font-size: 1.28rem;
+  }
+  .hub-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .account-page header {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  .account-page header .account-access {
+    padding: 0.35rem 0.5rem;
+  }
+  .account-page .account-brand h2 {
+    font-size: 1.5rem;
+  }
+}
+
+.nav-heading .bilingual {
+  text-align: left;
+  align-items: flex-start;
+}
+.glossary-list button.active {
+  background: var(--selected);
+  border-color: var(--selected-border);
+}
+.hub-tabs {
+  position: relative;
+}
+.hub-tabs a {
+  scroll-margin-inline: 0.75rem;
+}
+
+.account-page .account-features .bilingual > [lang="en"] {
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+.account-brand-inner {
+  gap: 1.05rem;
+}

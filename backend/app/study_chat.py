@@ -237,7 +237,30 @@ def local_reply(intent, ctx, notes):
             "or ask for a study plan or progress summary.")
 
 
+def impact_reply(s, user, topic_id):
+    # Explicit comparison requests always stay local, even in a Gemini chat.
+    results = s.query(Result.info, Doc.title).join(Doc, Result.doc == Doc.id).filter(Doc.user == user.id)
+    if topic_id:
+        results = results.join(Topic, Topic.doc == Doc.id).filter(Topic.id == topic_id)
+    pair = results.filter(Result.info["impact_from"].as_integer().isnot(None)).order_by(Result.id.desc()).first()
+    if not pair:
+        return "Complete an assessment and choose Review with local tutor to compare your scores."
+    info, title = pair
+    before, after = info["before_score"], info["score"]
+    delta = after - before
+    change = f"{delta:+d} percentage points" if delta else "no score change"
+    missed = [r for r in info["rows"] if not r["ok"]]
+    advice = "Try applying the ideas to a new example."
+    if missed:
+        target = min(missed, key=lambda r: r["p"])
+        advice = f'Review {target["title"]} on page {target["page"]} next.'
+    return f"{title} · Before review {before}%, after review {after}% ({change}). {advice}"
+
+
 def respond(s, user, request, history):
+    if re.search(r"\b(learning impact|my improvement|did i improve|before and after)\b", request.message, re.I):
+        return dict(message=request.message, reply=impact_reply(s, user, request.topic),
+                    engine="Local ML", fallback=False)
     ctx = student_context(s, user, request.topic)
     intent = classify(request.message)
     query = request.message

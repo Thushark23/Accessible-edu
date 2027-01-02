@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   useApp,
   api,
@@ -14,6 +14,8 @@ import {
 } from "./common";
 import { Topics } from "./Study";
 import { Plan } from "./Library";
+import { ImpactReport, Review, reviewFromResult } from "./Impact";
+import { ShortNotes } from "./ShortNotes";
 function Timer({ minutes, done }) {
   let [s, S] = useState(minutes * 60);
   useEffect(() => {
@@ -33,7 +35,9 @@ function Timer({ minutes, done }) {
 export function Assessment() {
   let { d, user, t, go, run, act, mode, M, busy } = useApp(),
     [config, C] = useState({
-      scope: location.search ? "Topic" : "Document",
+      scope: new URLSearchParams(location.search).has("topic")
+        ? "Topic"
+        : "Document",
       count: 3,
       difficulty: "Adaptive",
       minutes: 0,
@@ -44,7 +48,83 @@ export function Assessment() {
     [i, I] = useState(0),
     [flags, F] = useState({}),
     [confirming, CF] = useState(false),
-    [result, R] = useState();
+    [reviewing, setReviewing] = useState(false),
+    [result, R] = useState(() => {
+      const id = Number(new URLSearchParams(location.search).get("result"));
+      return d.results.find((r) => r.id === id);
+    });
+  const pending = d.results.findLast(
+    (r) => r.info.impact && !r.info.impact.after,
+  );
+  const saves = useRef(Promise.resolve());
+  const [saveError, setSaveError] = useState(false);
+
+  // Queue saves so a slower earlier answer cannot overwrite a later one.
+  useEffect(() => {
+    if (!quiz?.baseline || !quiz.id) return;
+    const draft = { id: quiz.id, index: i, answers, flags, review: reviewing };
+    saves.current = saves.current
+      .catch(() => {})
+      .then(() => api("doc/" + d.id + "/impact-save", draft));
+    saves.current.then(
+      () => setSaveError(false),
+      () => setSaveError(true),
+    );
+  }, [quiz, i, answers, flags, reviewing, d.id]);
+
+  function openReview(baseline) {
+    run(async () => {
+      let x;
+      try {
+        x = await act("impact", { baseline });
+        if (!x?.review?.length || !Array.isArray(x.items)) {
+          throw Error("Restart the study app to load the latest local tutor.");
+        }
+      } catch (error) {
+        // Even if the service is offline, the graded answers are already
+        // available on this device. Keep the original attempt intact.
+        const attempt = d.results.find((r) => r.id === baseline);
+        if (!attempt) throw error;
+        x = reviewFromResult(attempt, mode, error.message);
+      }
+      Q(x);
+      A(x.draft?.answers || {});
+      I(x.draft?.index || 0);
+      F(x.draft?.flags || {});
+      setReviewing(x.draft?.review ?? true);
+      setSaveError(false);
+      CF(false);
+      R(null);
+      window.scrollTo(0, 0);
+    });
+  }
+  function leave() {
+    if (!quiz.id) {
+      R(d.results.find((r) => r.id === quiz.baseline));
+      Q(null);
+      setReviewing(false);
+      window.scrollTo(0, 0);
+      return;
+    }
+    run(async () => {
+      await saves.current.catch(() =>
+        act(
+          "impact-save",
+          {
+            id: quiz.id,
+            index: i,
+            answers,
+            flags,
+            review: reviewing,
+          },
+          false,
+        ),
+      );
+      Q(null);
+      setReviewing(false);
+      window.scrollTo(0, 0);
+    });
+  }
   function start(topic, kind, language, local = false) {
     if (busy) return;
     run(async () => {
@@ -52,7 +132,7 @@ export function Assessment() {
         "quiz",
         {
           ...config,
-          local,
+          local: local || !user.ai,
           mode,
           ...(kind
             ? {
@@ -70,6 +150,7 @@ export function Assessment() {
         throw Error("No questions available. Try another topic or document.");
       }
       Q(x);
+      setReviewing(false);
       A({});
       I(0);
       F({});
@@ -81,25 +162,33 @@ export function Assessment() {
   function submit() {
     CF(false);
     run(async () => {
+      if (quiz.baseline) await saves.current.catch(() => {});
       let x = await act("submit", { id: quiz.id, answers });
       R(x);
       Q(null);
+      window.scrollTo(0, 0);
     });
   }
   if (result) {
     let { score, rows } = result.info,
-      previous = d.results.filter((x) => x.id < result.id).at(-1),
+      before = result.info.impact_from
+        ? d.results.find((r) => r.id === result.info.impact_from)
+        : result,
+      after = result.info.impact_from
+        ? result
+        : d.results.find((r) => r.id === result.info.impact?.after),
       miss = rows.find((x) => !x.ok);
     return (
       <>
         <section className="welcome">
           <div>
-            <small>Your results</small>
+            <small>
+              {result.info.impact_from ? "Follow-up results" : "Your results"}
+            </small>
             <h2>
               {score}% · {rows.filter((x) => x.ok).length} of {rows.length}{" "}
               correct
             </h2>
-            {previous && <p>Previous assessment · {previous.info.score}%</p>}
             <div className="row">
               <Read text={"Score " + score + " percent"} />
               <button onClick={() => R(null)}>New assessment</button>
@@ -110,7 +199,33 @@ export function Assessment() {
             <b>{score}%</b>
           </div>
         </section>
-        {user.ai && miss && (
+        {before && after ? (
+          <ImpactReport before={before} after={after} />
+        ) : (
+          <section className="impact-start" aria-label="Learning impact">
+            <div>
+              <h3>Learning impact</h3>
+              <p>
+                Use this score as your starting point. Review your notes with
+                the local ML tutor, then answer {rows.length} new{" "}
+                {rows.length === 1 ? "question" : "questions"} on the same
+                topics.
+              </p>
+            </div>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => openReview(result.id)}
+            >
+              {busy
+                ? "Preparing…"
+                : result.info.impact
+                  ? "Resume learning impact"
+                  : "Review with local tutor"}
+            </button>
+          </section>
+        )}
+        {user.ai && miss && !after && !result.info.local && (
           <article className="yellow">
             <h3>What made this difficult?</h3>
             <p>
@@ -142,12 +257,13 @@ export function Assessment() {
         )}
         <div className="row">
           {miss && (
-            <button onClick={() => start(miss.topic)}>
+            <button
+              onClick={() => start(miss.topic, null, null, !!result.info.local)}
+            >
               Retry missed topic
             </button>
           )}
           <button
-            className="primary"
             onClick={() =>
               go(
                 "study",
@@ -175,11 +291,47 @@ export function Assessment() {
       </>
     );
   }
+  if (quiz && reviewing) {
+    return (
+      <>
+        {saveError && (
+          <p role="alert">
+            Couldn’t save your place. Use Save and exit to retry.
+          </p>
+        )}
+        <Review
+          quiz={quiz}
+          index={i}
+          move={I}
+          leave={leave}
+          retry={() => openReview(quiz.baseline)}
+          begin={() => {
+            I(0);
+            setReviewing(false);
+            window.scrollTo(0, 0);
+          }}
+        />
+      </>
+    );
+  }
   if (quiz) {
     let a = quiz.items[i],
       count = quiz.items.length;
     return (
       <article className="paper">
+        {quiz.baseline && (
+          <div className="row spread">
+            <strong>Learning impact · Local follow-up</strong>
+            <button disabled={busy} onClick={leave}>
+              Save and exit
+            </button>
+            {saveError && (
+              <p role="alert">
+                Couldn’t save answers. Use Save and exit to retry.
+              </p>
+            )}
+          </div>
+        )}
         {quiz.notice && (
           <p className="note" role="status">
             {quiz.notice}
@@ -189,7 +341,7 @@ export function Assessment() {
           <small>
             Question {i + 1} of {count}
           </small>
-          {+config.minutes > 0 && (
+          {!quiz.baseline && +config.minutes > 0 && (
             <Timer minutes={+config.minutes} done={submit} />
           )}
         </div>
@@ -208,7 +360,15 @@ export function Assessment() {
         </div>
         <h3>{a.question}</h3>
         <div className="row">
-          <Read text={[a.question, ...a.options].join(". ")} />
+          <Read
+            text={[
+              a.question.replace(
+                "____",
+                quiz.mode === "Kannada" ? "ಖಾಲಿ ಜಾಗ" : "blank",
+              ),
+              ...a.options,
+            ].join(". ")}
+          />
           <Source n={a.page} />
         </div>
         {a.options.map((o, k) => (
@@ -266,12 +426,30 @@ export function Assessment() {
         </div>
       </div>
       <article className="paper">
+        {pending && (
+          <div className="row spread impact-resume">
+            <span>
+              Learning impact · {date(pending.at)} · {pending.info.score}%
+              before review
+            </span>
+            <button disabled={busy} onClick={() => openReview(pending.id)}>
+              Resume learning impact
+            </button>
+          </div>
+        )}
         <small>{d.subject}</small>
         <h3>{user.ai ? "Diagnostic assessment" : "Keyword practice"}</h3>
+        {user.ai && (
+          <p>
+            Choose a local assessment for keyword practice from your notes
+            without Gemini. Difficulty and question type apply to diagnostics
+            only.
+          </p>
+        )}
         {!user.ai && (
           <p>
-            Fill in missing words from the English source. AI diagnostics need a
-            Gemini key.
+            Fill in missing words from your notes. After submitting, review and
+            measure your progress with the local ML tutor.
           </p>
         )}
         <div className="pair">
@@ -307,9 +485,7 @@ export function Assessment() {
               set={(v) => C({ ...config, [k]: v })}
             />
           ))}
-          {user.ai && (
-            <Select label="Language" value={mode} set={M} options={modes} />
-          )}
+          <Select label="Language" value={mode} set={M} options={modes} />
         </div>
         <div className="row">
           <button className="primary" disabled={busy} onClick={() => start()}>
@@ -320,7 +496,7 @@ export function Assessment() {
               disabled={busy}
               onClick={() => start(null, null, null, true)}
             >
-              Start English keyword practice
+              Start local assessment
             </button>
           )}
         </div>
@@ -328,11 +504,21 @@ export function Assessment() {
           <section className="previous-attempts">
             <h3>Previous attempts</h3>
             <div className="row">
-              {d.results.map((r) => (
-                <button key={r.id} onClick={() => R(r)}>
-                  {date(r.at)} · {r.info.score}%
-                </button>
-              ))}
+              {d.results
+                .slice()
+                .reverse()
+                .map((r) => (
+                  <button key={r.id} onClick={() => R(r)}>
+                    {date(r.at)} · {r.info.score}%
+                    {r.info.impact_from
+                      ? " · After"
+                      : r.info.impact?.after
+                        ? " · Before"
+                        : r.info.impact
+                          ? " · In progress"
+                          : ""}
+                  </button>
+                ))}
             </div>
           </section>
         )}
@@ -514,6 +700,7 @@ export function Revision() {
           <MaterialSelect />
         </div>
       </div>
+      <ShortNotes />
       <article>
         <h3>Recall queue</h3>
         {!d.revision.length && (

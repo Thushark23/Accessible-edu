@@ -15,7 +15,8 @@ from argon2.exceptions import VerifyMismatchError
 from .db import *
 from .ingest import process, preview, page_image, read_image, index_document
 from .agents import ask, key, sources, embedding_model
-from .practice import quiz, grade, videos, timestamp
+from .practice import quiz, grade, videos, timestamp, impact, save_impact
+from .notes import short_notes
 from .ml import intervention
 from .study_chat import respond
 from .speech import SpeechRequest, render
@@ -299,6 +300,12 @@ def act(action: str, b: dict, d=Depends(owned), s=Depends(db)):
         d.title = b.get("title", d.title)[:150]
         d.star = b.get("star", d.star)
         return
+    if action == "impact":
+        return impact(s, d, b)
+    if action == "impact-save":
+        return save_impact(s, d, b)
+    if action == "short-notes":
+        return short_notes(s, d, b)
     t = (
         rows(Topic).filter_by(id=b.get("topic", d.current)).first()
         or rows(Topic).first()
@@ -325,6 +332,8 @@ def act(action: str, b: dict, d=Depends(owned), s=Depends(db)):
     if action == "stamp":
         return timestamp(b["text"], t.title)
     if action == "save":
+        if b.get("kind") == "short-notes":
+            raise HTTPException(422, "Save short notes in Revision.")
         return dump(save(Saved, b))
     if action == "vocab":
         term = rows(Term).filter_by(id=b["term"]).one()

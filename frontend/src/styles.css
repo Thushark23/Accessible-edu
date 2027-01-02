@@ -824,8 +824,9 @@ kbd {
   width: 1.2rem;
   color: var(--accent);
 }
-.finder li small {
+.finder li > small {
   margin-left: auto;
+  flex: none;
 }
 .finder li:hover {
   background: var(--bg);

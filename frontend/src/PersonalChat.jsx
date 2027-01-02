@@ -9,7 +9,7 @@ import {
 import { api, MicButton, modes, Read, useApp } from "./common";
 
 export function PersonalChat() {
-  const { user, t, mode, M } = useApp();
+  const { user, d, t, mode, M } = useApp();
   const [turns, setTurns] = useState([]);
   const [pending, setPending] = useState("");
   const [loading, setLoading] = useState(true);
@@ -70,7 +70,7 @@ export function PersonalChat() {
       const turn = await api("study-chat", {
         message,
         topic: t?.id,
-        gemini,
+        gemini: gemini && message !== "Show my learning impact",
         mode,
       });
       setTurns((prev) => [...prev, turn].slice(-30));
@@ -142,6 +142,7 @@ export function PersonalChat() {
               "What should I study next?",
               "Make a study plan",
               "Show my progress",
+              ...(d.results.some((r) => r.info.impact_from) ? ["Show my learning impact"] : []),
             ].map((item) => (
               <button key={item} onClick={() => send(item)}>
                 {item} <ArrowUpRight />

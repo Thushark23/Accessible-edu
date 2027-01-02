@@ -181,7 +181,23 @@ class Text(BaseModel):
     text: str
 
 
+class NotePoint(Text):
+    page: int
+
+
+class ShortNotes(BaseModel):
+    points: list[NotePoint] = Field(min_length=1, max_length=5)
+
+
 roles = {
+    "short_notes": (
+        ShortNotes,
+        "Write up to five distinct short revision points from the supplied passages. "
+        "Each point must be supported by its cited page. Use only page numbers in sources. "
+        "Prioritize lower estimated mastery and missed concepts, use plain language for "
+        "weaker topics and concise recall cues for stronger ones. If no performance "
+        "is provided, summarize normally. Never state grades or invent student history.",
+    ),
     "study_chat": (
         Text,
         "You are the student's personal study assistant. Answer the latest message "
@@ -326,11 +342,11 @@ def ask(role, payload, image=None, locks=()):
     # A quiz has an immediate local fallback. Avoid stacking provider retries
     # and validation retries while the student waits for the first question.
     options = {}
-    if quiz_request or role in ("teach", "study_chat", "outline_batch", "diagram"):
+    if quiz_request or role in ("teach", "study_chat", "outline_batch", "diagram", "short_notes"):
         options["http_options"] = types.HttpOptions(
             timeout=45000 if quiz_request else 18000, retry_options=types.HttpRetryOptions(attempts=1)
         )
-    single_attempt = quiz_request or role in ("study_chat", "outline_batch", "diagram")
+    single_attempt = quiz_request or role in ("study_chat", "outline_batch", "diagram", "short_notes")
     for attempt in range(1 if single_attempt else 3):
         try:
             result, used_model = _generate(
